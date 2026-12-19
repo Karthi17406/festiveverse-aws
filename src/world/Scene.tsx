@@ -1,3 +1,4 @@
+import type { Coat } from "./outfit";
 import { Sky } from "./Sky";
 import { Lighting } from "./Lighting";
 import { useGLTF } from "@react-three/drei";
@@ -16,9 +17,13 @@ import {
   PointsMaterial,
 } from "three";
 export function Scene({
+  dancer,
+  coat,
   entered,
   ready,
 }: {
+  dancer?: import("../rooms/useRooms").Member;
+  coat: Coat;
   entered: boolean;
   ready: () => void;
 }) {
@@ -85,7 +90,7 @@ export function Scene({
     <>
       <Lighting entered={entered} />
       <primitive object={square} />
-      {entered && <Explorer square={square} />}
+      {entered && <Explorer dancer={dancer} coat={coat} square={square} />}
       <primitive object={snow} />
       <Sparkles
         count={160}

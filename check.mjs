@@ -1,3 +1,4 @@
+import { fixture, enterGame } from "./scripts/account-fixture.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 const b = await chromium.launch({ channel: "chrome" });
@@ -14,6 +15,7 @@ try {
   p.on("console", (m) => {
     if (m.type() === "error") fail(m.text());
   });
+  await fixture(p);
   await p.goto("http://127.0.0.1:5173");
   await p.waitForSelector(".done", { state: "attached", timeout: 10000 });
   await p.waitForTimeout(3000);
@@ -23,7 +25,7 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.waitForTimeout(500);
   await p.screenshot({ path: "/tmp/fvm.png" });
-  await p.click(".enter");
+  await enterGame(p);
   await p.waitForTimeout(2800);
   await p.screenshot({ path: "/tmp/mobile.png" });
   await p.setViewportSize({ width: 1000, height: 600 });

@@ -1,3 +1,4 @@
+import { fixture, enterGame } from "./account-fixture.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
@@ -18,8 +19,9 @@ try {
     );
     await route.fulfill({ response, body });
   });
+  await fixture(page);
   await page.goto("http://127.0.0.1:5173/");
-  await page.click(".enter");
+  await enterGame(page);
   await page.waitForFunction(() => window.sample, undefined, { timeout: 5000 });
   const rotate = async (seconds, turns, vertical = false) =>
     page.evaluate(

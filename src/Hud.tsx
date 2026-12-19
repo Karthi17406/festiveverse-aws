@@ -1,3 +1,6 @@
+import { openClubs } from "./clubs/Clubs";
+import { Wonder, useWonder } from "./rooms/Wonder";
+import { Activities, Directory, type Social } from "./rooms/Activities";
 import { levels, volume } from "./world/audio";
 import { places, districts, trailRadius } from "./world/layout";
 import { panel as set, interact } from "./world/player";
@@ -9,7 +12,7 @@ import {
   Map,
   Minus,
   Plus,
-  Gift,
+  Mail,
   Settings,
   Coins,
   MessageCircle,
@@ -109,11 +112,31 @@ function Compass() {
     </aside>
   );
 }
-export function Hud({ exit }: { exit: () => void }) {
+export function Hud({
+  exit,
+  lobby,
+  social,
+  profile,
+  guest,
+}: {
+  social: Social;
+  profile: import("./auth/service").Profile | null;
+  guest: boolean;
+  exit: () => void;
+  lobby: () => void;
+}) {
   const mix = levels();
   const { panel, near, fps, quality } = usePlayer();
-  const [chat, toggle] = useState(false),
-    [photo, hide] = useState(false);
+  const wonderVisible =
+    (panel === "WonderGift" || panel === "Gifts" || panel === "My profile") &&
+    import.meta.env.VITE_BACKEND !== "aws";
+  const store = useWonder(
+    social,
+    guest,
+    wonderVisible,
+    panel === "My profile" ? social.id : undefined,
+  );
+  const [photo, hide] = useState(false);
   if (photo)
     return (
       <button
@@ -159,10 +182,29 @@ export function Hud({ exit }: { exit: () => void }) {
       </button>
       <div className="tools">
         <button aria-label="SnowCoins" onClick={() => set("SnowCoins")}>
-          <Coins />0
+          <Coins />
+          {social.room
+            ? (social.room.party?.players[social.id!]?.coins ?? 10)
+            : 0}
         </button>
-        <button aria-label="Gift inventory" onClick={() => set("Gifts")}>
-          <Gift />
+        {!guest && profile?.username && (
+          <button
+            className="profileButton"
+            aria-label="Open my profile"
+            title={profile.name}
+            onClick={() => set("My profile")}
+          >
+            {profile.picture ? (
+              <img className="accountFace" src={profile.picture} alt="" />
+            ) : (
+              profile.name.slice(0, 1).toUpperCase()
+            )}
+            <span>Profile</span>
+          </button>
+        )}
+        <button aria-label="Gift messages" onClick={() => set("Gifts")}>
+          <Mail />
+          {store.unread + (store.data?.social?.unread || 0) || null}
         </button>
         <button aria-label="Settings" onClick={() => set("Settings")}>
           <Settings />
@@ -182,12 +224,47 @@ export function Hud({ exit }: { exit: () => void }) {
           E · {near}
         </button>
       )}
+      {!panel && store.unread > 0 && (
+        <button className="giftNotice" onClick={() => set("Gifts")}>
+          {store.unread} unread ·{" "}
+          {store.data?.inbox.some((g) => !g.read && g.parcel)
+            ? "Gift arrived"
+            : "Christmas mail"}
+        </button>
+      )}
       {panel && (
-        <div className="panel" role="dialog" aria-label={panel}>
-          <h2>{panel}</h2>
-          {panel === "FestiveVerse" ? (
+        <div
+          className={wonderVisible ? "panel boutique" : "panel"}
+          role="dialog"
+          aria-label={panel}
+        >
+          {!wonderVisible && <h2>{panel}</h2>}
+          {wonderVisible ? (
+            <Wonder
+              onClose={() => set("")}
+              key={panel + store.id + store.code}
+              store={store}
+              profile={panel === "My profile"}
+              mail={panel === "Gifts"}
+            />
+          ) : panel === "FestiveVerse" ? (
             <>
+              {store.id && import.meta.env.VITE_BACKEND !== "aws" && (
+                <button onClick={() => openClubs()}>My Clubs</button>
+              )}
+              {social.room && (
+                <button onClick={() => set("Activities")}>Activities</button>
+              )}
+              {store.id && (
+                <button onClick={() => set("My profile")}>My profile</button>
+              )}
               <button onClick={() => set("Settings")}>Settings</button>
+              {store.id && (
+                <button onClick={() => set("WonderGift")}>My wishlist</button>
+              )}
+              <button onClick={lobby}>
+                {guest ? "Leave guest mode" : "Celebration lobby"}
+              </button>
               <button onClick={exit}>Back to title</button>
             </>
           ) : panel === "Settings" ? (
@@ -241,27 +318,27 @@ export function Hud({ exit }: { exit: () => void }) {
                 </div>
               ))}
             </>
+          ) : panel === "Activities" ? (
+            <Directory />
+          ) : social.room ? (
+            <Activities key={panel} title={panel} social={social} />
           ) : (
             <p>
-              {panel === "Gifts"
-                ? "Your gift bag is empty."
-                : panel === "SnowCoins"
-                  ? "0 SnowCoins · Rewards are not available yet."
-                  : panel === "Christmas Plaza"
-                    ? "Follow the lanterns to seven destinations. Open the village guide for the map key."
-                    : "Explore the grounds. Activities are coming in a future phase."}
+              {guest
+                ? "Guest exploration · Sign in for activities."
+                : "Create or join a room in the celebration lobby to play with friends."}
             </p>
           )}
-          <button onClick={() => set("")}>Resume</button>
+          {!wonderVisible && <button onClick={() => set("")}>Resume</button>}
         </div>
       )}
       <button
         className="chat"
-        aria-expanded={chat}
-        onClick={() => toggle(!chat)}
+        aria-expanded={panel === "Room chat"}
+        onClick={() => set(panel === "Room chat" ? "" : "Room chat")}
       >
         <MessageCircle />
-        {chat ? "Unavailable until multiplayer launches" : "Chat · Offline"}
+        {social.room ? "Chat · " + social.status : "Chat · Offline"}
       </button>
       <div className="pad">
         {[ChevronUp, ChevronLeft, ChevronDown, ChevronRight].map((Icon, i) => {

@@ -1,3 +1,4 @@
+import { fixture, enterGame } from "./account-fixture.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 const browser = await chromium.launch({ channel: "chrome" });
@@ -21,6 +22,7 @@ try {
       ),
     });
   });
+  await fixture(page);
   await page.goto("http://127.0.0.1:5173/");
   await page.waitForFunction(
     () =>
@@ -31,7 +33,7 @@ try {
   await page.screenshot({ path: "docs/phase4/loading.png" });
   await page.waitForSelector(".done");
   await page.screenshot({ path: "docs/phase4/intro.png" });
-  await page.click(".enter");
+  await enterGame(page);
   await page.waitForFunction(() => window.testPosition, undefined, {
     timeout: 6000,
   });

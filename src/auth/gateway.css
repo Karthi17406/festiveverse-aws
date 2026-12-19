@@ -1,0 +1,245 @@
+.gateway {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  padding: 26px 14px;
+  background: linear-gradient(#09163544, #07112866);
+  color: #fff4da;
+  font:
+    500 16px Fredoka,
+    sans-serif;
+}
+.glass {
+  margin: auto;
+  width: min(100%, 426px);
+  padding: 0 clamp(20px, 6vw, 38px) 18px;
+  border-radius: 30px;
+  background: linear-gradient(155deg, #183458df, #0a1833ee);
+  backdrop-filter: blur(13px);
+  border: 1px solid #fff3c34d;
+  box-shadow:
+    0 22px 70px #05112570,
+    inset 0 1px #fffa;
+  animation: welcome 0.38s ease-out;
+  overflow-wrap: anywhere;
+}
+@keyframes welcome {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.lights,
+.brand,
+.swatches,
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  align-items: center;
+}
+.lights {
+  justify-content: space-between;
+  margin: -4px -8px 17px;
+  align-items: start;
+  gap: 0;
+}
+.lights i {
+  color: #ffca75;
+  background: currentColor;
+  border-radius: 50%;
+  width: 6px;
+  height: 8px;
+  box-shadow:
+    0 0 8px,
+    0 0 17px;
+}
+.lights i:nth-child(3n) {
+  color: #88eadb;
+}
+.lights i:nth-child(3n + 1) {
+  color: #ff9580;
+}
+.brand {
+  color: #ffdb98;
+  font: 600 13px Cinzel;
+  letter-spacing: 3px;
+}
+.gateway h2 {
+  font: 700 clamp(34px, 6vw, 43px)/1.1 "Mountains of Christmas";
+  margin: 14px 0;
+  text-shadow: 0 0 16px #ffcc8344;
+}
+.gateway p,
+.gateway small {
+  color: #d6e5f9;
+  font-size: 15px;
+  margin: 10px 0;
+}
+.gateway fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.gateway label {
+  display: block;
+  text-align: left;
+  margin: 14px 0;
+  font-size: 15px;
+}
+.gateway input {
+  margin-top: 6px;
+  display: block;
+  width: 100%;
+  border-radius: 13px;
+  border: 1px solid #c4e8ff55;
+  background: #04102d66;
+  font: 16px Manrope;
+  color: white;
+  padding: 12px;
+}
+.gateway small {
+  font-size: 13px;
+  display: block;
+}
+.gateway button {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  gap: 8px;
+  margin: 4px auto;
+}
+.gateway button:hover:enabled {
+  transform: translateY(-1px);
+  background-color: #fff1;
+}
+.gateway button:disabled {
+  opacity: 0.63;
+  cursor: default;
+  background-color: #0002;
+}
+.gateway .primary,
+.gateway .primary:hover:enabled {
+  background: linear-gradient(#ffe7b2, #efb362);
+  color: #152540;
+  font-weight: 600;
+  height: 48px;
+  margin-top: 16px;
+  box-shadow: 0 4px 20px #ffaa4426;
+}
+.gateway :focus-visible {
+  outline: 2px solid #ffd487;
+  outline-offset: 3px;
+}
+.gateway [role="alert"] {
+  color: #ffb4a6;
+}
+.gateway .links {
+  font-size: 14px;
+  color: #bce8ff;
+}
+.preview {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  height: clamp(190px, 32dvh, 300px);
+  grid-template-rows: 100%;
+  background: radial-gradient(ellipse closest-side, #76dcff42, transparent);
+}
+.swatches button {
+  width: 36px;
+  height: 36px;
+  margin: 8px 3px;
+  border: 2px solid #ffffff44;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid #ffdc92;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass {
+    animation: none;
+  }
+}
+.gateway button.visit {
+  border: 1px solid #ffdc9288;
+  color: #ffe4af;
+  background: #ffffff0d;
+}
+.gateway select,
+.gateway textarea {
+  display: block;
+  width: 100%;
+  background: #10213b;
+  color: white;
+  border: 1px solid #c4e8ff55;
+  border-radius: 12px;
+  padding: 10px;
+  margin-top: 6px;
+  font: 16px Manrope;
+}
+.gateway textarea {
+  resize: vertical;
+}
+.gateway .profileLink img,
+.accountFace {
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+}
+.hud.accountDialog {
+  position: fixed;
+  inset: 0;
+  width: min(424px, 94vw);
+  max-width: none;
+  max-height: 94dvh;
+  background: transparent;
+  overflow: visible;
+  border: 0;
+  padding: 0;
+  color: #ffe0a5;
+  text-align: center;
+}
+.accountDialog::backdrop {
+  background: #07152bb0;
+  backdrop-filter: blur(5px);
+}
+.hud.accountDialog .panel.boutique {
+  position: relative;
+  inset: auto;
+  translate: none;
+  width: 100%;
+  margin: auto;
+  max-height: 90dvh;
+  overflow: auto;
+}
+.accountDialog .closeProfile {
+  height: 34px;
+  border-radius: 12px;
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.room-call .profileLink,
+.mirror .profileLink,
+.roster button.memberProfile,
+.gateway button.memberProfile,
+.studio button.memberProfile {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  margin: 0;
+  height: auto;
+  padding: 2px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

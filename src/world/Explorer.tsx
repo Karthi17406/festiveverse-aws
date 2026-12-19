@@ -1,3 +1,5 @@
+import { dance } from "../rooms/dance";
+import { useOutfit, type Coat } from "./outfit";
 import { Wildlife } from "./Wildlife";
 import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
@@ -5,8 +7,16 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { character, controls, usePlayer } from "./player";
 import * as T from "three";
 useGLTF.preload("/robin.glb");
-export function Explorer({ square }: { square: T.Group }) {
-  const { scene, animations } = useGLTF("/robin.glb");
+export function Explorer({
+  dancer,
+  square,
+  coat,
+}: {
+  dancer?: import("../rooms/useRooms").Member;
+  square: T.Group;
+  coat: Coat;
+}) {
+  const { scene, animations } = useOutfit(coat);
   const { gl, setDpr } = useThree();
   const actor = useMemo(
     () => character(scene, animations),
@@ -55,6 +65,7 @@ export function Explorer({ square }: { square: T.Group }) {
   useFrame(({ camera, clock }, delta) => {
     const t = clock.elapsedTime;
     actor.update(camera, Math.min(0.085, delta));
+    dance(scene, dancer);
     square.userData.wind.value = t;
     square.userData.observer.value.copy(actor.body.position);
     square.userData.grass.userData.wind.value = t;

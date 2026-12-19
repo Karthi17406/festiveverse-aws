@@ -1,0 +1,536 @@
+.hud .panel.boutique {
+  width: min(424px, 93vw);
+  padding: 18px;
+  background:
+    radial-gradient(ellipse at top right, #226264aa, transparent 52%), #0a1933ee;
+  backdrop-filter: blur(15px);
+  box-shadow:
+    0 10px 48px #06172d80,
+    inset 0 0 30px #ffc97310;
+}
+.boutique h2 {
+  font: 700 27px Cinzel;
+  margin: 0;
+}
+.wonder {
+  text-align: center;
+  color: #ffe0a5;
+  font: 600 14px Manrope;
+}
+.wonder p {
+  margin: 7px 0 12px;
+}
+.wonder nav,
+.wonder section {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.wonder section {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hud .wonder button {
+  display: block;
+  white-space: normal;
+  min-width: 0;
+  height: auto;
+  border-radius: 13px;
+  padding: 10px 5px;
+  font: 700 13px Manrope;
+  color: #fff;
+  background: #233952;
+  border: 1px solid #ffd38340;
+  transition: background 0.2s;
+}
+.hud .wonder nav button,
+.hud .wonder section button {
+  margin: 0;
+}
+.hud .wonder button[aria-pressed="true"],
+.hud .wonder button:hover {
+  background: #176259;
+}
+.hud .wonder .red {
+  background: #a52842;
+}
+.hud .wonder section button,
+.wonder article {
+  border-radius: 16px;
+  background: linear-gradient(145deg, #324665, #152640);
+  border: 1px solid #ffdf9736;
+  padding: 14px 7px;
+  margin-bottom: 6px;
+}
+.wonder strong {
+  display: block;
+  font-size: 42px;
+  filter: drop-shadow(0 3px 9px #ffbf5560);
+  transition: transform 0.3s;
+}
+.wonder button:hover strong {
+  transform: rotate(-9deg) scale(1.1);
+}
+.wonder small {
+  display: block;
+  margin-top: 5px;
+}
+.wonder article div {
+  display: flex;
+  gap: 4px;
+}
+.wonder input,
+.wonder select,
+.wonder summary {
+  margin-top: 10px;
+  cursor: pointer;
+}
+.wonder summary {
+  padding: 12px;
+  background: #194548;
+  border-radius: 10px;
+}
+.hud .giftNotice {
+  width: auto;
+  height: auto;
+  padding: 10px 16px;
+  border-radius: 24px;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 66vw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wonder .reveal {
+    animation: unwrap 0.72s ease-out;
+  }
+  @keyframes unwrap {
+    0% {
+      transform: scale(0.1) rotate(-45deg);
+    }
+    65% {
+      transform: scale(1.4) rotate(12deg);
+      filter: drop-shadow(0 0 14px gold);
+    }
+  }
+  .boutique h2:after {
+    content: " ❄  ˚  ❅";
+    font-size: 14px;
+    display: inline-block;
+    animation: flurry 4s infinite;
+  }
+  @keyframes flurry {
+    from {
+      transform: translateY(-14px);
+      opacity: 0;
+    }
+    50% {
+      opacity: 0.9;
+    }
+    to {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+  }
+}
+.wonder .wishCard {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+}
+.wonder .wishCard span {
+  font-size: 38px;
+  text-align: center;
+  background: radial-gradient(#ffebb840, #19675c55);
+  border-radius: 15px;
+  padding: 9px 0;
+}
+.wonder .wishCard div,
+.wonder section.friend {
+  display: block;
+  min-width: 0;
+}
+.wonder a {
+  color: #ffe1a5;
+  text-decoration: underline;
+}
+.wonder article {
+  margin-top: 12px;
+  padding: 14px;
+}
+.wonder article small {
+  margin: 8px 0;
+  color: #fbe4ac;
+}
+.wonder article .actions {
+  display: flex;
+  gap: 6px;
+}
+.wonder article label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: white;
+}
+.wonder article input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #ad2941;
+}
+.wonder textarea {
+  width: 100%;
+  min-height: 78px;
+  resize: vertical;
+  background: #101d36;
+  border: 1px solid #ffda9777;
+  border-radius: 12px;
+  font: 16px Manrope;
+  padding: 10px;
+  margin: 10px 0;
+  color: white;
+}
+.wonder article section {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.hud .wonder article section button {
+  font-size: 24px;
+  padding: 7px 0;
+}
+.hud .wonder article section button[aria-pressed="true"] {
+  border-color: #ffe3a6;
+}
+.wonder .arrival {
+  font-size: 64px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wonder .arrival,
+  .hud .giftNotice {
+    animation: arrive 0.68s ease-out;
+  }
+  @keyframes arrive {
+    0% {
+      opacity: 0;
+      translate: 0 -22px;
+    }
+    60% {
+      translate: 0 5px;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+}
+.wonder article.wishEditor label {
+  display: block;
+  text-align: left;
+  margin: 10px 0;
+  color: #ffe4ac;
+}
+.hud .wonder .wishEditor :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 5px 0 0;
+  background: #101d36;
+  border: 1px solid #ffda9777;
+  border-radius: 12px;
+  padding: 10px;
+  font: 16px Manrope;
+  color: white;
+  cursor: text;
+}
+.wishEditor :focus-visible {
+  outline: 2px solid #ffda97;
+}
+.wishEditor [role="alert"] {
+  background: #742535;
+  padding: 9px;
+  border-radius: 10px;
+}
+.hud .wonder .wishEditor button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #ffda97;
+}
+
+.wonderHeading {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+}
+.hud .wonderHeading h2 {
+  grid-column: 2;
+  font-size: clamp(15px, 4vw, 21px);
+}
+.hud .wonderHeading h2:after {
+  content: none;
+}
+.wonder nav {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  background: #08193380;
+  border-radius: 14px;
+  padding: 3px;
+}
+.hud .wonder :is(nav, .wonderHeading, .feedTools, .feedRow) button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0;
+  margin: 0;
+  min-height: 40px;
+  border: none;
+  box-shadow: none;
+}
+.hud
+  .wonder
+  :is(nav, .wonderHeading, .feedTools, .feedRow)
+  button:not(:hover):not([aria-pressed="true"]) {
+  background: transparent;
+}
+.hud .wonder nav button[aria-pressed="true"] {
+  color: #ffe0a5;
+  background: #176259;
+}
+.hud .wonder nav button small {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: #ffda97;
+  color: #102239;
+  border-radius: 10px;
+  min-width: 15px;
+  font-size: 10px;
+  margin: 0;
+}
+.wonder .feedTools,
+.wonder .feedRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.hud .wonder :is(.feedTools, .feedRow) button {
+  width: 40px;
+  color: #ffe0a5;
+}
+.wonder article.feedRow {
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  border-top: 1px solid #ffdf9736;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.hud .wonder .feedRow button.identity {
+  flex: 1;
+  color: white;
+  padding: 6px;
+}
+.wonder .wishCard {
+  grid-template-columns: 1fr;
+}
+.wonder .wishCard:has(img) {
+  grid-template-columns: 72px 1fr;
+}
+.wonder img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.wonder .portrait {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid #f7cb80;
+  color: white;
+  font: 700 19px Manrope;
+}
+.hud .wonder button.identity {
+  display: flex;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.wonder .identity img {
+  width: 46px;
+  height: 46px;
+  margin-left: auto;
+}
+.wonder .identity span {
+  min-width: 0;
+}
+.wonder .actions {
+  display: flex;
+  gap: 6px;
+}
+.wonder .arrival {
+  font: 700 20px Cinzel;
+  color: #ffe1a1;
+  padding: 20px 8px;
+  margin: 10px;
+  background: linear-gradient(120deg, #781a38, #ba344a);
+  border: 1px solid #f3cf88;
+  border-radius: 14px;
+}
+.hud .wonder .wishEditor input[type="file"] {
+  font-size: 13px;
+}
+.wonder article {
+  animation: appear 0.2s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wonder article {
+    animation: none;
+  }
+}
+.wonder img.portrait {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.hud .panel.boutique:has(.profileTabs) {
+  background: #101f30f7;
+  border-color: #ffffff26;
+  box-shadow: 0 16px 50px #04101f59;
+}
+.profileTabs,
+.peopleSearch {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #ffffff24;
+}
+.hud .wonder .profileTabs button,
+.hud .wonder .peopleSearch button {
+  margin: 0;
+  background: transparent;
+  color: #b7c7d7;
+  border: none;
+  box-shadow: none;
+  height: 44px;
+}
+.hud .wonder .profileTabs button {
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.hud .wonder .profileTabs button[aria-pressed="true"] {
+  color: #ffe0a5;
+  border-color: currentColor;
+}
+.hud .wonder .peopleSearch input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 4px;
+  background: transparent;
+  border: none;
+  cursor: text;
+  outline: none;
+}
+.peopleSearch {
+  margin: 10px 0 14px;
+}
+.peopleSearch:focus-within {
+  border-color: #8cdecf;
+}
+.hud .wonder .peopleSearch button {
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: #8cdecf;
+}
+.hud .wonder :is(.peopleSearch, .profileTabs) button:hover {
+  background: #ffffff0d;
+  color: white;
+}
+.wonder article:is(.memberRow, .memberProfileCard) {
+  padding: 12px 0;
+  margin: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.wonder article.memberRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid #ffffff17;
+  border-radius: 0;
+}
+.hud .wonder .memberRow button.identity {
+  flex: 1 1 140px;
+  padding: 4px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  align-items: center;
+}
+.hud .wonder .memberRow button.identity:hover {
+  background: #ffffff0d;
+}
+.hud .wonder .memberRow button:nth-child(2) {
+  width: auto;
+  margin: 0;
+  padding: 9px 14px;
+}
+.hud .wonder :is(.memberRow, .memberProfileCard) button.red {
+  background: #91dfce;
+  color: #102332;
+  border: none;
+}
+.hud .wonder :is(.memberRow, .memberProfileCard) button.red:hover {
+  background: #baf2e6;
+}
+.wonder article:is(.memberRow, .memberProfileCard) small {
+  color: #adbdce;
+  margin: 3px 0 0;
+  font-weight: 500;
+}
+.wonder article .profileHero {
+  align-items: center;
+  text-align: left;
+  gap: 16px;
+  padding: 10px 4px;
+}
+.wonder .profileHero h3 {
+  font: 700 20px Manrope;
+  margin: 0 0 3px;
+  color: white;
+}
+.wonder .profileHero b {
+  color: #91dfce;
+  font-weight: 600;
+}
+.wonder .profileHero .portrait {
+  width: 72px;
+  height: 72px;
+  font: 700 28px Manrope;
+  border: 2px solid #ffffff42;
+}
+.wonder .profileHero .profileDetails {
+  display: block;
+  min-width: 0;
+}

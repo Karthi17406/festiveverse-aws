@@ -1,0 +1,256 @@
+.celebration {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  padding: clamp(10px, 3vw, 38px);
+  background: #06163366;
+  font: 500 16px Fredoka;
+  color: #fff3d7;
+  z-index: 6;
+  overflow-wrap: anywhere;
+}
+.call-frame {
+  margin: auto;
+  padding: clamp(16px, 3vw, 32px);
+  width: min(960px, 100%);
+  border-radius: 30px;
+  border: 1px solid #ffdc9766;
+  box-shadow:
+    0 18px 80px #05112588,
+    inset 0 1px #fff7;
+  background: linear-gradient(155deg, #183458ed, #08162de8);
+  backdrop-filter: blur(18px);
+  animation: welcome 0.36s;
+}
+.call-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: 600 16px Cinzel;
+  letter-spacing: 1px;
+  color: #ffdb98;
+  margin-bottom: 22px;
+}
+.ready-layout {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 24px;
+}
+.ready-card,
+.roster {
+  min-width: 0;
+}
+.ready-card h2 {
+  font: 700 39px "Mountains of Christmas";
+  margin: 0 0 14px;
+}
+.mirror,
+.group-tiles figure {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  position: relative;
+  background: radial-gradient(ellipse at 45% 60%, #336084, #07162f);
+  border: 2px solid #d7ecff30;
+  border-radius: 22px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16/10;
+  min-height: 160px;
+}
+.mirror video,
+.group-tiles video {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mirror > div {
+  position: absolute !important;
+  inset: 0;
+}
+.mirror video {
+  transform: scaleX(-1);
+}
+.mirror > span,
+.group-tiles figcaption {
+  background: #03122bcc;
+  border-radius: 20px;
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 5px 10px;
+  max-width: 90%;
+  font-size: 14px;
+}
+.coat-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  color: white;
+  vertical-align: middle;
+}
+.group-tiles figure > .coat-badge {
+  width: 64px;
+  height: 64px;
+  font-size: 32px;
+}
+.celebration button {
+  min-height: 40px;
+  height: auto;
+  width: auto;
+  margin: 6px auto;
+  padding: 9px 14px;
+  font: inherit;
+  color: #ffe5ad;
+  background: #122a48;
+  border-color: #ffffff45;
+  gap: 6px;
+}
+.celebration button:hover {
+  transform: translateY(-1px);
+  background: #30496b;
+}
+.celebration button[aria-pressed="true"] {
+  background: #24645c;
+}
+.celebration button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.celebration .join-sfu {
+  margin-top: 18px;
+  width: 100%;
+  background: linear-gradient(#ffeac0, #f2b75f);
+  color: #102343;
+  font-size: 19px;
+  min-height: 50px;
+}
+.celebration small {
+  display: block;
+  font-size: 14px;
+  color: #c6dbef;
+}
+.celebration fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.roster {
+  background: #05132f65;
+  padding: 14px;
+  border-radius: 20px;
+  align-self: center;
+}
+.roster code {
+  display: block;
+  letter-spacing: 0.6px;
+  color: #ffdf9e;
+  margin: 10px 0;
+}
+.roster h3 {
+  margin: 5px;
+  font-size: 23px;
+}
+.device-row,
+.invite-tools {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px auto;
+}
+.device-row button,
+.invite-tools button {
+  margin: 0;
+  font-size: 14px;
+}
+.group-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 10px;
+}
+.group-tiles .speaking {
+  border-color: #ffd37c;
+  box-shadow: 0 0 16px #f4c25877;
+}
+.group-tiles .moderate {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 9px;
+}
+.celebration input {
+  border-radius: 20px;
+  padding: 12px;
+  background: #08162d;
+  color: white;
+  border: 1px solid #fff5;
+  font: inherit;
+  width: min(95%, 430px);
+}
+.celebration .messages {
+  max-height: 150px;
+  overflow: auto;
+}
+.celebration.floating {
+  inset: 10px auto auto 50%;
+  transform: translateX(-50%);
+  width: min(52vw, 520px);
+  max-height: 55dvh;
+  padding: 0;
+  background: none;
+  border-radius: 18px;
+  font-size: 13px;
+}
+.floating .call-frame {
+  padding: 8px;
+}
+.floating .group-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+.floating .group-tiles figure {
+  height: 110px;
+  aspect-ratio: auto;
+  min-height: 0;
+}
+.floating .device-row button {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.floating p {
+  margin: 3px;
+}
+@media (max-width: 730px) {
+  .ready-layout {
+    grid-template-columns: 1fr;
+  }
+  .ready-card h2 {
+    font-size: 32px;
+  }
+  .device-row button {
+    padding: 7px 9px;
+  }
+  .celebration.floating {
+    top: 158px;
+    width: 92vw;
+  }
+  .group-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  }
+  .mirror {
+    width: 100%;
+    height: clamp(220px, 55vw, 320px);
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+}

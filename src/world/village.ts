@@ -321,6 +321,27 @@ export function village(play = false) {
             d === 1 ? "#87462c" : "#235550",
           );
         if (i === 2) {
+          // Ribboned window displays frame the WonderGift doorway.
+          for (const side of [-1, 1]) {
+            const u = x + side * 2.35;
+            box("#19534b", u, 1.05, z + 2.21, 1.9, 0.2, 0.78);
+            for (let j = -1; j <= 1; j++) {
+              const v = u + j * 0.56,
+                h = j === 0 ? 0.78 : 0.49;
+              box(
+                j === 0 ? "#cb2644" : "#22786e",
+                v,
+                1.15 + h / 2,
+                z + 2.25,
+                0.49,
+                h,
+                0.45,
+              );
+              box(gold, v, 1.15 + h / 2, z + 2.25, 0.09, h + 0.03, 0.49);
+              box(gold, v, 1.12 + h, z + 2.25, 0.52, 0.08, 0.48);
+            }
+            glow(u, 2, z + 2.6, 1.3, "#ffcc79");
+          }
           box(gold, x, 9, z, 1.7, 1.6, 1.7);
           box("#cb2644", x, 9, z, 0.31, 1.74, 1.74);
         }

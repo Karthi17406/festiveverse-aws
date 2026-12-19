@@ -10,7 +10,7 @@ function converge(current: number, target: number, rate: number, dt: number) {
   return Math.abs(value - target) < 0.0001 ? target : value;
 }
 
-export function orbit() {
+export function orbit(indoor = false) {
   const ray = new Ray(),
     hit = new Vector3(),
     box = new Box3();
@@ -132,19 +132,29 @@ export function orbit() {
     target.copy(p);
     target.y += 1.14;
     zoom = converge(zoom, input.radius, 10, dt);
-    const angle = terrainPitch(zoom);
-    // Start every frame at the user orbit. Only recovery from a real
-    // obstruction uses last frame's effective radius.
-    let limit = clearance(angle, zoom);
-    if (limit < 2.95) {
-      const high = Math.acos(Math.min(1, (limit * Math.cos(angle)) / 2.95));
-      const raised = clearance(Math.min(1.55, high), 2.95);
-      if (raised > limit) limit = raised;
-      else clearance(angle, zoom);
+    if (indoor) {
+      ray.direction.setFromSphericalCoords(
+        1,
+        Math.PI / 2 - Math.max(0.04, pitch),
+        yaw,
+      );
+      ray.at(zoom, camera.position);
+    } else {
+      const angle = terrainPitch(zoom);
+      // Start every frame at the user orbit. Only recovery from a real
+      // obstruction uses last frame's effective radius.
+      let limit = clearance(angle, zoom);
+      if (limit < 2.95) {
+        const high = Math.acos(Math.min(1, (limit * Math.cos(angle)) / 2.95));
+        const raised = clearance(Math.min(1.55, high), 2.95);
+        if (raised > limit) limit = raised;
+        else clearance(angle, zoom);
+      }
+      boom = limit < boom ? limit : converge(boom, limit, 7, dt);
+      ray.at(boom, camera.position);
     }
-    boom = limit < boom ? limit : converge(boom, limit, 7, dt);
-    ray.at(boom, camera.position);
     camera.lookAt(target);
+    if (indoor) return;
     // Frame the avatar below centre independently of pitch and collision recovery.
     camera.rotateX(Math.atan((0.202 * Math.max(0, zoom - 3)) / zoom));
   }

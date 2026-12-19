@@ -1,3 +1,9 @@
+import { Clubs } from "./clubs/Clubs";
+import { ProfileDialog } from "./auth/ProfileDialog";
+import { Call } from "./rooms/Call";
+import { Peers } from "./rooms/Peers";
+import { Gateway } from "./auth/Gateway";
+import { useEntry } from "./auth/useEntry";
 import { Intro } from "./intro/Intro";
 import { toggleSound } from "./world/audio";
 import { Hud } from "./Hud";
@@ -5,16 +11,28 @@ import { createRoot } from "react-dom/client";
 import { Canvas } from "@react-three/fiber";
 import { create } from "zustand";
 import { Maximize, Minimize, VolumeX, Volume2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/manrope/latin-500.css";
 import "@fontsource/manrope/latin-800.css";
 import "./style.css";
 import { Scene } from "./world/Scene";
-const useWorld = create(() => ({ loaded: false, entered: false }));
+const Celebration = lazy(() => import("./rooms/Celebration"));
+const useWorld = create(() => ({ loaded: false }));
 const ready = () => useWorld.setState({ loaded: true });
 function App() {
-  const { loaded, entered } = useWorld();
+  const { loaded } = useWorld();
+  const entry = useEntry();
+  const guest = entry.page === "guest";
+  const entered = guest || (entry.page === "game" && !!entry.profile);
+  const sfu =
+    entry.rooms.room &&
+    entry.profile &&
+    !guest &&
+    (entry.rooms.room.waiting ||
+      import.meta.env.VITE_MEDIA_PROVIDER !== "mesh") &&
+    import.meta.env.VITE_BACKEND !== "aws" &&
+    (entered || entry.page === "lobby");
   const [music, setMusic] = useState(false),
     [full, setFull] = useState(false);
   useEffect(() => {
@@ -32,8 +50,34 @@ function App() {
         dpr={[1, 1.4]}
         gl={{ antialias: true }}
       >
-        <Scene entered={entered} ready={ready} />
+        <Scene
+          dancer={entry.rooms.room?.members.find(
+            (m) => m.id === entry.profile?.id,
+          )}
+          coat={entry.coat}
+          entered={entered}
+          ready={ready}
+        />
+        {entered && !guest && entry.profile && entry.rooms.room && (
+          <Peers
+            viewProfile={entry.rooms.viewProfile}
+            members={entry.rooms.room.members}
+            id={entry.profile.id}
+          />
+        )}
       </Canvas>
+      {(entry.page === "lobby" || entry.page === "game") &&
+        entry.profile?.username &&
+        import.meta.env.VITE_BACKEND !== "aws" && (
+          <Clubs key={"clubs-" + entry.profile.id} id={entry.profile.id} />
+        )}
+      {entry.viewing && entry.profile?.username && (
+        <ProfileDialog
+          entry={entry}
+          visit={entry.viewing}
+          key={entry.viewing}
+        />
+      )}
       {entered && (
         <header>
           <button
@@ -58,14 +102,36 @@ function App() {
           )}
         </header>
       )}
+      {entered &&
+        !guest &&
+        entry.rooms.room &&
+        !sfu &&
+        import.meta.env.VITE_BACKEND !== "aws" && <Call social={entry.rooms} />}
+      {sfu && (
+        <Suspense fallback={<p>Preparing celebration…</p>}>
+          <Celebration
+            key={entry.profile?.id}
+            entry={entry}
+            village={entered}
+          />
+        </Suspense>
+      )}
       {entered ? (
-        <Hud exit={() => useWorld.setState({ entered: false })} />
+        <Hud
+          social={entry.rooms}
+          profile={entry.profile}
+          guest={guest}
+          lobby={() => entry.show(guest ? "account" : "lobby")}
+          exit={() => entry.show("title")}
+        />
+      ) : sfu ? null : entry.page !== "title" ? (
+        <Gateway entry={entry} />
       ) : (
         <Intro
           loaded={loaded}
           music={music}
           sound={sound}
-          enter={() => useWorld.setState({ entered: true })}
+          enter={() => entry.open("avatar")}
         />
       )}
     </main>

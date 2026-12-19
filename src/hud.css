@@ -307,3 +307,17 @@ aside.compass {
     top: calc(clamp(144px, 13vw, 187px) + 68px);
   }
 }
+.tools .profileButton {
+  position: relative;
+}
+.profileButton > span {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #0b1429e6;
+  color: #ffe4ac;
+  font: 800 11px/1.4 Manrope, sans-serif;
+}

@@ -3,7 +3,7 @@ import * as T from "three";
 import { create } from "zustand";
 import { blocked, ground, places, nearby } from "./layout";
 import { orbit } from "./camera";
-const walkSpeed = 4.2;
+const walkSpeed = 5.5;
 export const keys = new Set<string>();
 export const jump = () => keys.add("Space");
 const spawn = {
@@ -36,7 +36,7 @@ export function controls(
   const detach = view.attach(canvas);
   usePlayer.setState({ ...spawn, panel: "" });
   function press(e: KeyboardEvent) {
-    if (e.repeat) return;
+    if (e.repeat || document.querySelector(".clubShell")) return;
     if (e.code === "Escape") return panel("");
     if (usePlayer.getState().panel) return;
     if (e.code === "KeyE") return interact();
@@ -138,7 +138,7 @@ export function character(body: T.Object3D, clips: T.AnimationClip[]) {
       ? "Jump"
       : Math.abs(turn) > 1
         ? "Turn"
-        : speed > 5
+        : speed > walkSpeed + 0.5
           ? "Run"
           : speed > 0.18
             ? "Walk"

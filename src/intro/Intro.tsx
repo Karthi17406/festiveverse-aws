@@ -14,7 +14,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
   install = e as InstallEvent;
 });
 
-function Weather() {
+export function Weather() {
   const backdrop = useRef<HTMLCanvasElement>(null!),
     flakes = useRef<HTMLCanvasElement>(null!);
   useEffect(() => {

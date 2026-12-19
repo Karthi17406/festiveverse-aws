@@ -1,0 +1,427 @@
+.celebration.live .call-frame {
+  width: min(1320px, 100%);
+  padding: clamp(10px, 2vw, 24px);
+  background:
+    radial-gradient(ellipse at top, #244567bf, transparent 60%), #08162df5;
+  box-shadow:
+    0 0 75px #01091780,
+    inset 0 1px #ffe9b344;
+}
+.live .call-brand {
+  margin-bottom: 5px;
+}
+.studio {
+  --gold: #ffdc93;
+  --mist: #d8ecff;
+  color: #fbfbff;
+  font: 500 14px Manrope;
+  line-height: 1.45;
+}
+.call-summary,
+.drawer-title,
+.dock,
+.emoji-row,
+.flags,
+.tile-tools,
+.studio form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.call-summary {
+  color: var(--mist);
+  font-size: 13px;
+  flex-wrap: wrap;
+  margin: 8px 0 14px;
+}
+.call-summary > span:first-child:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #67dfc0;
+  border-radius: 50%;
+  margin-right: 8px;
+  box-shadow: 0 0 10px #70ffd7;
+}
+.stage-body {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+}
+.stage-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 10px;
+}
+.studio .group-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  align-content: center;
+}
+.studio .group-tiles figure {
+  grid-column: span 2;
+  min-height: 0;
+  aspect-ratio: auto;
+  height: clamp(170px, 29dvh, 425px);
+  border: 2px solid #aecdee30;
+  box-shadow: 0 8px 22px #01081773;
+  animation: arrive 0.32s ease-out;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.studio [data-count="1"] figure {
+  grid-column: span 6;
+  height: clamp(220px, 56dvh, 620px);
+}
+.studio [data-count="2"] figure {
+  grid-column: span 3;
+  height: clamp(220px, 49dvh, 580px);
+}
+.studio [data-count="3"] figure,
+.studio [data-count="4"] figure,
+.studio [data-count="5"] figure:nth-child(n + 4) {
+  grid-column: span 3;
+}
+.studio [data-count="3"] figure:last-child {
+  grid-column: 3 / span 2;
+}
+.studio .group-tiles figure.speaking {
+  border-color: #ffdc88;
+  box-shadow: 0 0 23px #ffd16866;
+}
+.studio video {
+  background: #030e20;
+}
+.portrait {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #2e5986, #102038);
+}
+.studio figure figcaption {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.2;
+  border: 1px solid #ffffff30;
+  backdrop-filter: blur(10px);
+  color: white;
+}
+.studio .flags,
+.studio .tile-tools {
+  position: absolute;
+  top: 9px;
+}
+.flags {
+  left: 9px;
+  padding: 5px 8px;
+  background: #08162de0;
+  color: var(--gold);
+  border-radius: 20px;
+}
+.flags:empty {
+  display: none;
+}
+.flags svg,
+.tile-tools svg {
+  width: 16px;
+  height: 16px;
+}
+.tile-tools {
+  right: 10px;
+}
+.studio .tile-tools button,
+.studio .drawer-title button {
+  width: 32px;
+  min-height: 32px;
+  height: 32px;
+  background: #07152bca;
+  padding: 0;
+  margin: 0;
+}
+.studio .dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px auto 0;
+  border-radius: 28px;
+  background: #061226ef;
+  border: 1px solid #ccdbfb33;
+  box-shadow: 0 8px 24px #03091680;
+  padding: 8px;
+}
+.studio .dock button {
+  height: 43px;
+  min-width: 43px;
+  min-height: 0;
+  margin: 0;
+  padding: 10px;
+  color: #fff9ec;
+  border: 1px solid #ffffff24;
+  background: #1c304d;
+  position: relative;
+}
+.studio button:focus-visible {
+  outline: 3px solid #ffda8e;
+  outline-offset: 2px;
+}
+.studio .dock button:hover,
+.studio .dock button[aria-pressed="true"] {
+  background: #326f77;
+  color: white;
+}
+.studio .dock button[aria-label="Leave call"] {
+  background: #b33749;
+  width: 56px;
+}
+.studio .dock button[aria-label="Raise hand"][aria-pressed="true"] {
+  background: #925c23;
+}
+.dock em {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  font: 600 12px Fredoka;
+  color: #081126;
+  background: #ffd786;
+  border-radius: 16px;
+  padding: 2px 5px;
+}
+.studio .drawer {
+  flex: 0 0 min(32%, 340px);
+  min-width: 0;
+  background: #06152cc9;
+  border-radius: 22px;
+  padding: 16px;
+  max-height: 60dvh;
+  overflow: auto;
+  border: 1px solid #a1cbff38;
+  animation: arrive 0.25s;
+}
+.drawer-title {
+  justify-content: space-between;
+  font: 600 21px Fredoka;
+  margin-bottom: 14px;
+  color: var(--gold);
+}
+.drawer label {
+  display: grid;
+  gap: 7px;
+  text-align: left;
+  margin: 14px 0;
+  color: #c9daf3;
+}
+.studio .drawer select,
+.studio .drawer input {
+  width: 100%;
+  min-width: 0;
+  color: white;
+  border: 1px solid #fff4;
+  border-radius: 12px;
+  background: #162b46;
+  padding: 10px;
+}
+.studio .drawer input[type="range"] {
+  padding: 0;
+  accent-color: #ffdf96;
+}
+.studio form {
+  position: static;
+}
+.thread {
+  max-height: 35dvh;
+  overflow: auto;
+  text-align: left;
+}
+.thread article {
+  background: #172f50;
+  border-radius: 15px;
+  padding: 10px;
+  margin: 8px 0;
+}
+.thread time {
+  float: right;
+  font-size: 11px;
+  color: #b3cbe8;
+}
+.thread p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+.studio .emoji-row {
+  flex-wrap: wrap;
+}
+.studio .emoji-row button {
+  font-size: 20px;
+  padding: 3px;
+  min-width: 32px;
+  margin: 5px 0;
+  background: transparent;
+  border: 0;
+}
+.reaction {
+  font-size: 48px;
+  position: absolute;
+  animation: cheer 3.5s both;
+  pointer-events: none;
+}
+.departure {
+  animation: depart 0.75s forwards;
+}
+.requests {
+  border-radius: 18px;
+  background: #284260;
+  border: 1px solid #ffdba8;
+  padding: 8px;
+  margin: 8px auto;
+  color: #fff6db;
+}
+.studio .requests .invite-tools {
+  display: inline-flex;
+  margin: 0 10px;
+}
+.studio .presentation {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #020815;
+}
+.studio .presentation video {
+  display: block;
+  width: 100%;
+  height: 48dvh;
+  object-fit: contain;
+}
+.presentation strong {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  background: #071225d9;
+  padding: 6px 12px;
+  border-radius: 14px;
+}
+.studio .sharing .group-tiles,
+.floating .studio .group-tiles {
+  display: flex;
+  overflow: auto;
+  gap: 6px;
+}
+.studio .sharing .group-tiles figure,
+.floating .studio .group-tiles figure {
+  height: 105px;
+  flex: 1 0 145px;
+  border-radius: 13px;
+}
+.floating .studio .dock {
+  padding: 4px;
+  gap: 3px;
+  margin-top: 6px;
+}
+.floating .studio .dock button {
+  height: 34px;
+  min-width: 34px;
+  padding: 6px;
+  font-size: 12px;
+}
+.floating .studio .drawer {
+  flex-basis: 100%;
+}
+.floating .stage-body {
+  flex-direction: column;
+}
+.floating .studio .presentation video {
+  height: 20dvh;
+}
+.studio [role="alert"] {
+  color: #ffe0a1;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.98);
+  }
+}
+@keyframes depart {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes cheer {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.5);
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60px) scale(1.25);
+  }
+}
+@media (max-width: 850px) {
+  .stage-body {
+    flex-direction: column;
+  }
+  .studio .drawer {
+    flex: 1 1 auto;
+    max-height: 50dvh;
+  }
+  .studio .group-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .studio .group-tiles[data-count] figure,
+  .studio .group-tiles[data-count] figure:last-child {
+    grid-column: span 1;
+    height: clamp(138px, 22dvh, 265px);
+    border-radius: 14px;
+  }
+  .studio .group-tiles[data-count="1"] figure:last-child,
+  .studio .group-tiles[data-count="3"] figure:last-child,
+  .studio .group-tiles[data-count="5"] figure:last-child {
+    grid-column: span 2;
+  }
+  .studio .group-tiles[data-count="1"] figure:last-child {
+    height: 46dvh;
+  }
+  .studio figure figcaption {
+    font-size: 11px;
+    left: 3px;
+    bottom: 5px;
+    padding: 4px;
+  }
+  .studio .dock {
+    gap: 4px;
+    padding: 6px;
+  }
+  .studio .dock button {
+    min-width: 38px;
+    height: 39px;
+    padding: 8px;
+  }
+  .studio .drawer input,
+  .studio .drawer select {
+    font-size: 16px;
+  }
+  .live .call-brand {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

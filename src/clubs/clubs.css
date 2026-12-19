@@ -1,0 +1,262 @@
+.clubShell {
+  --bg: #102034;
+  --ink: #f2f5f7;
+  --mint: #92e4cd;
+  --soft: #8099b422;
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  background: #04101dc9;
+  color: var(--ink);
+  font: 500 14px Manrope;
+  overflow: auto;
+}
+.clubShell.day {
+  --bg: #faf8f4;
+  --ink: #142238;
+  --mint: #77d6ba;
+}
+.clubPanel {
+  width: min(460px, 96vw);
+  max-height: 92dvh;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid #9bb5be42;
+  border-radius: 21px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.clubShell :is(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+  background: var(--soft);
+  border: 1px solid transparent;
+  padding: 10px;
+  border-radius: 10px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 3px 0;
+}
+.clubShell :is(button, summary) {
+  cursor: pointer;
+}
+.clubShell button:hover {
+  border-color: currentColor;
+}
+.clubShell button:is(.accent, [aria-pressed="true"]) {
+  background: var(--mint);
+  color: #0d2930;
+  font-weight: 800;
+}
+.clubLine,
+.clubCard,
+.clubShell nav {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin: 7px 0;
+}
+.clubLine > :is(h2, input, span) {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.clubShell nav {
+  overflow: auto;
+}
+.clubShell form:not(.clubLine) {
+  display: grid;
+  gap: 6px;
+}
+.clubEntry {
+  width: 100%;
+  text-align: left;
+}
+.clubCard img {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+}
+.clubShell small {
+  display: block;
+  opacity: 0.78;
+  margin: 4px 0;
+}
+.clubShell details {
+  margin: 14px 0;
+}
+.clubShell :is(audio, video) {
+  max-width: 100%;
+}
+.clubShell button:disabled {
+  opacity: 0.55;
+}
+.clubShell button {
+  width: auto;
+  height: auto;
+  min-height: 40px;
+  transition: background 0.15s;
+}
+.clubShell button.clubEntry {
+  width: 100%;
+  justify-content: start;
+}
+.clubShell button:hover {
+  transform: none;
+}
+.clubShell nav button {
+  flex: none;
+}
+.clubStage {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  touch-action: none;
+}
+.clubTag {
+  display: block;
+  background: #06101eaa;
+  padding: 4px 10px;
+  border-radius: 14px;
+  color: white;
+  pointer-events: none;
+}
+.clubShell:has(.clubStage) {
+  align-items: start;
+  isolation: isolate;
+  pointer-events: none;
+}
+.clubShell:has(.clubStage) .clubPanel {
+  margin-top: 10px;
+  background: #101f30df;
+  color: white;
+  padding: 6px 12px;
+  pointer-events: auto;
+}
+.clubStage,
+.clubMoves {
+  pointer-events: auto;
+}
+.clubMoves {
+  position: fixed;
+  bottom: 15px;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+  background: #101f30de;
+  width: min(660px, 96vw);
+  padding: 5px;
+  border-radius: 15px;
+  touch-action: none;
+}
+.clubAlert {
+  position: fixed;
+  bottom: 12px;
+  right: 16px;
+  z-index: 401;
+  width: auto;
+  padding: 10px;
+}
+.clubShell .room-call {
+  position: fixed;
+  top: auto;
+  bottom: 12px;
+  pointer-events: auto;
+  max-width: min(98vw, 500px);
+  background: #122236;
+  color: white;
+  padding: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.clubShell .room-call.expanded {
+  inset: 0;
+  max-width: none;
+}
+.clubShell .room-call:has(.feeds) {
+  top: 12px;
+  bottom: auto;
+  left: 12px;
+  transform: none;
+  max-width: min(320px, 96vw);
+}
+.clubShell .room-call .feeds {
+  width: 100%;
+}
+.clubShell:has(.clubStage) .room-call:not(:has(.feeds)) {
+  bottom: 130px;
+}
+.clubShell .room-call:has(.feeds) ~ .clubPanel {
+  margin-left: min(330px, 20vw);
+}
+@media (max-width: 800px) {
+  .clubShell .room-call:has(.feeds) {
+    top: auto;
+    bottom: 0;
+  }
+  .clubShell .room-call:has(.feeds) ~ .clubPanel {
+    margin-left: 0;
+    align-self: start;
+    max-height: 62dvh;
+  }
+}
+.clubShell article img {
+  width: 100%;
+  border-radius: 12px;
+}
+.clubEvent {
+  padding: 10px 0;
+  border-bottom: 1px solid #80808033;
+  text-align: left;
+}
+.clubShell input[type="color"] {
+  height: 38px;
+  width: 64px;
+  vertical-align: middle;
+  padding: 2px;
+}
+.clubShell .clubPanel nav {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.clubShell .clubPanel nav button {
+  font-size: 12px;
+  padding: 7px;
+  flex: 1 0 auto;
+}
+.clubPanel select option {
+  color: #142238;
+  background: white;
+}
+.clubShell label input[type="checkbox"] {
+  flex: none;
+}
+.clubShell .clubPanel:has(.clubStage) {
+  overflow: visible;
+}
+.clubShell .clubPanel:has(.clubStage) h2 {
+  font-size: 15px;
+}
+.clubShell .clubPanel:has(.clubStage) nav {
+  flex-wrap: nowrap;
+}
+.clubShell .clubPanel:has(.clubStage) button {
+  min-height: 32px;
+}
+.clubShell:has(.clubStage) .room-call:has(.feeds) {
+  top: 175px;
+  bottom: auto;
+  max-width: 240px;
+}
+.clubShell .clubLine {
+  flex-wrap: wrap;
+}
+.clubShell .clubLine input {
+  min-width: 60px;
+}

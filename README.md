@@ -1,12 +1,27 @@
 # FestiveVerse
 
-Run `npm ci` and `npm run dev -- --host 127.0.0.1`. Enter the village at http://127.0.0.1:5173/. Run `npm run build` for strict type checking and the production bundle. With the development server on port 5173 and Chrome installed, `npm test` runs a Playwright smoke test and saves viewport captures in /tmp.
+For persistent local private clubs, open **My Clubs** after sign-in. See [Clubs, media, tests and cloud limitations](docs/clubs.md).
+
+For local group video calls use **npm run celebrate** with LiveKit installed. See [Phase 9B setup, invitations and tests](docs/video.md).
+
+Use Node 24+ with built-in SQLite. Run `npm ci` and `npm run dev -- --host 127.0.0.1`. Enter the village at http://127.0.0.1:5173/. Run `npm run build` for strict type checking and the production bundle. With the development server on port 5173 and Chrome installed, `npm test` runs a Playwright smoke test and saves viewport captures in /tmp.
 
 ## Exploring
 
 Use WASD or arrows, Shift to run, Space to jump, drag to orbit, and scroll to zoom. E opens nearby information. Escape closes the panel. The book icon explains the map numbers. The map is north-up. The marker shows the avatar's direction independently of the camera.
 
-The world runs locally. Chat, inventory rewards, multiplayer activities, and persistence are unavailable. No network service or AWS account is required.
+## Play together locally
+
+No cloud account, credentials or configuration file is needed. The Vite process also serves the local API and WebSockets. The static bundle alone has no backend. After building, use `npm run preview` to exercise the built client locally.
+
+1. Open the printed localhost URL. Enter and choose Look around as guest for solo play. For multiplayer, create a test account, sign in, select a coat and continue. Use distinct test credentials. Password reset codes appear only in the server terminal and expire in ten minutes.
+2. Create a private room and copy its invitation. Open it in a separate browser profile or private window on this computer. Register another account, sign in and press Join Private Room. The link fills the invitation code. Localhost invitations do not reach other computers.
+3. Enter Village in each profile. Menu → Activities opens WonderGift, Aurora Club, Frost Arena, Frost Rewards, Christmas Experiences and chat. E opens the corresponding activity at marked destinations. Use Join Celebration from the room lobby for the LiveKit call. The village remains available during calls. Use headphones.
+4. Use Menu → Celebration lobby to copy an invite, leave or sign out. Sessions last up to 24 hours in one tab. After reload, click Enter and use the invitation again. Save the room code before refreshing.
+
+Storage defaults to `~/.festiveverse/local.sqlite`. Set FV_DATABASE outside the web root for a different file or use `:memory:` for disposable data. The default VITE_BACKEND is local. See [local audit and architecture](docs/local-audit.md).
+
+For a local browser integration test with Chrome installed, run `npm run test:local`. It starts a temporary in-memory instance. Backend tests use `npm ci --prefix backend` once and `npm test --prefix backend`. The extra dependencies are for testing preserved adapters. No service credentials are used.
 
 ## Asset provenance
 
@@ -49,3 +64,23 @@ With Vite running on 127.0.0.1:5173, run these checks from the project root.
 - `node scripts/orbit-browser.mjs` measures radius and FOV during two 30-second continuous rotations and exercises input and collision recovery in Chrome.
 - `npm test` walks from the entrance to the plaza, crosses the east bridge, visits Frost Arena and tests the slopes. It checks both audio range endpoints and all graphics settings.
 - `node scripts/phase4-views.mjs` captures the intro and additional viewpoints in docs/phase4. It moves the test avatar to the vicinity of each district and distant landscape in the test browser only, then walks forward with normal input. These screenshots do not demonstrate continuous travel between the test positions.
+
+## FestiveVerse profiles and WonderGift
+
+Create a local account with a display name, username, avatar color, visibility, email and password. A profile photo and bio are optional. Usernames are case-insensitive and use 3–40 ASCII letters, digits or underscores. Sign in by email. Existing accounts keep their IDs and chosen handles. If you signed up before usernames existed, finish your FestiveVerse profile at the next sign-in. Saving a handle updates the existing profile or creates the missing row for your authenticated ID. WonderGift has no separate signup. Your existing wishlist stays linked to the same account. Sessions persist through reloads and server restarts in the same tab for up to 24 hours. Signing out revokes the session.
+
+Select your name on the outfit or lobby screen, or use the profile button or Menu → My profile in the village. To browse gifts, open Menu → My wishlist or press E at WonderGift (map 3). Friends → My profile → Edit profile lets you update your picture, display name, username, avatar color, bio and privacy. A colored initial appears until you upload a photo. The signup form defaults to public and offers a private option. All follows take effect immediately. Public wishes are discoverable by signed-in players. Private wishes stay hidden even in shared rooms unless the owner shares them through Friends → My profile → Followers → Share private wishes. The owner can stop sharing there. Switching to private retains access for existing followers. Unfollowing a private profile removes access.
+
+**SQLite migration.** Only active, complete registrations with a chosen username appear in discovery, follower counts, connection lists and activity. Joining a room creates no profile. Startup validates the account ID index and creates connection-local SQLite views for eligible accounts and relationships. It also adds the profile picture field and a trigram FTS5 search index with triggers for profile changes. Existing profile creation dates reflect the original profile migration. Older pending follows count as connections without private access. The existing unique username constraint, normalized email record keys and unique follow pairs are reused. Follower counts come directly from the connections. New accounts and profiles are inserted together in a transaction.
+
+**Local settings.** No new environment variables are required. Use the default local backend or set `VITE_BACKEND=local`. The SQLite file defaults to `~/.festiveverse/local.sqlite`. Set `FV_DATABASE` to override it. Use `:memory:` only for disposable tests. The cloud sign-up adapter remains separate.
+
+Use Friends to search by username or display name. Select a profile to see its connections and wishes. Activity shows recent changes from followed accounts. Notifications has optional alerts and read controls. Room sockets prompt authorized refreshes. Without a room, updates refresh on focus and periodically.
+
+Add a wish with an optional price, product link and photo. JPEG, PNG and WebP uploads up to 8 MB are cropped locally to 180 px square JPEG thumbnails. Use Friends’ Wishes to filter wishes. Recently added covers seven days. Follow a person or share their room to reserve. My Reservations shows your holds and expiry times. A hold expires after seven days by default. To change the duration for new holds, set the process environment variable `FV_HOLD_MINUTES` to a positive number up to 525600 before starting the server. Losing private access releases your hold. Reservation identities never appear in social activity.
+
+Wrap a reserved gift and write a message. Delivery stays anonymous unless you opt in to reveal your name on opening. The mail button opens private and room greetings.
+
+The local `POST /local/auth` operations include availability, register, session and authenticated completeProfile. Registration rechecks username uniqueness inside the transaction. Profile completion derives the account ID from the session. The authenticated local POST /local/rooms operation wonder supports read (search, visit, limit), profile, follow, unfollow, share, seen, preferences, add, edit, move, delete, reserve, cancel, deliver, message and open. SQLite automatically migrates profiles, follows, updates and holds. List ownership and eligibility are checked inside transactions. No AWS setup is required. Cloud migration will need equivalent transactional storage and authorization.
+
+Run `npm test --prefix backend` and `npm run test:local` (Chrome) for disposable social and gifting tests. Run `node scripts/profile-browser.mjs` to test main-account completion and a server restart using temporary SQLite storage. The room and call browser tests require an in-memory database. The local POST /local/test-storage check returns only a disposable-storage flag and runs before these tests launch Chrome.

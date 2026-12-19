@@ -1,0 +1,188 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: FestiveVerse private rooms and presence, no media services
+Parameters:
+  PoolId:
+    Type: String
+  ClientId:
+    Type: String
+  Origin:
+    Type: String
+    Default: http://127.0.0.1:5173
+    AllowedPattern: 'https?://[A-Za-z0-9.:-]+'
+  Bucket:
+    Type: String
+  Key:
+    Type: String
+Resources:
+  Data:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: pk, AttributeType: S}]
+      KeySchema: [{AttributeName: pk, KeyType: HASH}]
+      TimeToLiveSpecification: {AttributeName: ttl, Enabled: true}
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-rooms'
+      RetentionInDays: 7
+  Runtime:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: RoomRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+                Resource: !GetAtt Data.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: execute-api:ManageConnections
+                Resource: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Socket}/live/*/@connections/*'
+  Function:
+    Type: AWS::Lambda::Function
+    DependsOn: Logs
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-rooms'
+      Role: !GetAtt Runtime.Arn
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Code: {S3Bucket: !Ref Bucket, S3Key: !Ref Key}
+      Timeout: 12
+      MemorySize: 256
+      Environment:
+        Variables:
+          TABLE: !Ref Data
+          CLIENT: !Ref ClientId
+          ORIGIN: !Ref Origin
+          ENDPOINT: !Sub 'https://${Socket}.execute-api.${AWS::Region}.${AWS::URLSuffix}/live'
+  Rest:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Name: !Sub '${AWS::StackName}-rooms'
+      EndpointConfiguration: {Types: [REGIONAL]}
+  Auth:
+    Type: AWS::ApiGateway::Authorizer
+    Properties:
+      Name: Players
+      Type: COGNITO_USER_POOLS
+      RestApiId: !Ref Rest
+      IdentitySource: method.request.header.Authorization
+      ProviderARNs:
+        - !Sub 'arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${PoolId}'
+  Post:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref Rest
+      ResourceId: !GetAtt Rest.RootResourceId
+      HttpMethod: POST
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref Auth
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Function.Arn}/invocations'
+  Options:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref Rest
+      ResourceId: !GetAtt Rest.RootResourceId
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      Integration:
+        Type: MOCK
+        RequestTemplates:
+          application/json: '{"statusCode":200}'
+        IntegrationResponses:
+          - StatusCode: '200'
+            ResponseParameters:
+              method.response.header.Access-Control-Allow-Origin: !Sub "'${Origin}'"
+              method.response.header.Access-Control-Allow-Headers: "'Authorization,Content-Type'"
+              method.response.header.Access-Control-Allow-Methods: "'POST,OPTIONS'"
+      MethodResponses:
+        - StatusCode: '200'
+          ResponseParameters:
+            method.response.header.Access-Control-Allow-Origin: true
+            method.response.header.Access-Control-Allow-Headers: true
+            method.response.header.Access-Control-Allow-Methods: true
+  ReleaseV1:
+    Type: AWS::ApiGateway::Deployment
+    DependsOn: [Post, Options]
+    Properties:
+      RestApiId: !Ref Rest
+      StageName: live
+      StageDescription:
+        ThrottlingBurstLimit: 15
+        ThrottlingRateLimit: 10
+  Socket:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub '${AWS::StackName}-presence'
+      ProtocolType: WEBSOCKET
+      RouteSelectionExpression: '$request.body.type'
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Socket
+      IntegrationType: AWS_PROXY
+      IntegrationMethod: POST
+      IntegrationUri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Function.Arn}/invocations'
+  Connect:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Socket
+      RouteKey: '$connect'
+      Target: !Join ['', ['integrations/', !Ref Integration]]
+  Disconnect:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Socket
+      RouteKey: '$disconnect'
+      Target: !Join ['', ['integrations/', !Ref Integration]]
+  Default:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Socket
+      RouteKey: '$default'
+      Target: !Join ['', ['integrations/', !Ref Integration]]
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    DependsOn: [Connect, Disconnect, Default]
+    Properties:
+      ApiId: !Ref Socket
+      StageName: live
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 100
+        ThrottlingRateLimit: 60
+  RestInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref Function
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Rest}/live/POST/'
+  SocketInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref Function
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Socket}/live/*'
+Outputs:
+  RoomApi:
+    Value: !Sub 'https://${Rest}.execute-api.${AWS::Region}.${AWS::URLSuffix}/live/'
+  RoomSocket:
+    Value: !Sub 'wss://${Socket}.execute-api.${AWS::Region}.${AWS::URLSuffix}/live'
