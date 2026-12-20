@@ -1,3 +1,4 @@
+import type { Room } from "livekit-client";
 import { Booth } from "../photos/Booth";
 import type { RootState } from "@react-three/fiber";
 import { quietVillage } from "../world/audio";
@@ -79,12 +80,18 @@ export function Aurora({
   call,
   joining,
   notice,
+  session,
+  view = "expanded",
+  changeView = () => {},
 }: {
   social: Social;
   join?: () => void;
   call?: boolean;
   joining?: boolean;
   notice?: string;
+  session?: Room;
+  view?: string;
+  changeView?: (v: string) => void;
 }) {
   const room = social.room!,
     club = room.aurora!,
@@ -99,7 +106,13 @@ export function Aurora({
     refresh,
   } = usePlaylist(club, live.socket, social.exitAurora);
   const [day, toggle] = useState(false);
+  const [photo, openPhoto] = useState(false);
   const [compact, fold] = useState(false);
+  const [reveal, revealDJ] = useState(false);
+  useEffect(() => {
+    revealDJ(false);
+  }, [view]);
+  const hidden = view === "immersive" && !reveal;
   useEffect(quietVillage, []);
   const [emote, react] = useState<{ uid: string; icon: string }>();
   useEffect(() => {
@@ -128,9 +141,31 @@ export function Aurora({
       role="dialog"
       aria-label="Aurora Club"
     >
-      {c && <Floor stage={stage} c={c} live={live} id={id} />}
+      {view === "immersive" && (
+        <button className="restoreCall" onClick={() => changeView("expanded")}>
+          Restore call
+        </button>
+      )}
+      {c && (
+        <Floor
+          stage={stage}
+          c={c}
+          live={live}
+          id={id}
+          controls={{
+            session,
+            view,
+            changeView,
+            join,
+            photo,
+            togglePhoto: () => openPhoto(!photo),
+          }}
+        />
+      )}
       {c && (
         <Booth
+          open={photo}
+          show={openPhoto}
           stage={stage}
           club={club}
           name={room.name}
@@ -139,7 +174,21 @@ export function Aurora({
           live={live}
         />
       )}
-      <section className={"clubPanel" + (compact ? " compact" : "")}>
+      {hidden && (
+        <button
+          className="restoreDJ"
+          onClick={() => {
+            revealDJ(true);
+            fold(false);
+          }}
+        >
+          Show DJ
+        </button>
+      )}
+      <section
+        style={hidden ? { display: "none" } : undefined}
+        className={"clubPanel" + (compact ? " compact" : "")}
+      >
         <div className="clubLine">
           <button
             onClick={social.exitAurora}
@@ -148,7 +197,11 @@ export function Aurora({
             <ArrowLeft size={16} /> Return to room
           </button>
           <span />
-          <button onClick={() => fold(!compact)}>
+          <button
+            onClick={() =>
+              view === "immersive" ? revealDJ(false) : fold(!compact)
+            }
+          >
             {compact ? "Show DJ" : "Minimize"}
           </button>
           <button aria-label="Toggle club theme" onClick={() => toggle(!day)}>

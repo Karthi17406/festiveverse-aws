@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import catalog from "../backend/starterTracks.json" with { type: "json" };
 import { once } from "node:events";
 import { WebSocket } from "ws";
@@ -54,6 +55,20 @@ async function account(name, invite = "") {
 }
 try {
   const a = await account("Robin");
+  let tracked = 0,
+    disco = 0;
+  a.on("websocket", (ws) => {
+    if (!ws.url().includes("/club-live?")) return;
+    ws.on("framereceived", ({ payload }) => {
+      const p = JSON.parse(String(payload)).pose;
+      if (
+        p?.joints?.length === 24 &&
+        Math.abs(p.joints[0]) + Math.abs(p.joints[2]) > 1
+      )
+        tracked++;
+      if (p?.action === "Disco") disco++;
+    });
+  });
   const creation = a.waitForResponse(
     (r) =>
       r.url().endsWith("/local/rooms") &&
@@ -131,6 +146,19 @@ try {
   for (const p of [a, b]) await click(p, "Enter Aurora Club");
   await a.getByText("Online members · 2").waitFor();
   console.log("Two independent members entered the same floor");
+  for (const p of [a, b]) await click(p, "Group Dance");
+  await click(a, "Dance Styles");
+  await click(a, "Disco");
+  await click(a, "Dance Styles");
+  await click(b, "Dance Styles");
+  await b
+    .getByRole("button", { name: "Disco", exact: true, pressed: true })
+    .waitFor();
+  await click(b, "Dance Styles");
+  await a.waitForTimeout(500);
+  assert(disco > 0);
+  for (const p of [a, b]) await click(p, "Stop");
+  console.log("Camera-free group choreography synchronized");
   await click(a, "🔥");
   await b.locator(".aurora output").waitFor();
 
@@ -222,7 +250,15 @@ try {
   }
   console.log("LiveKit audio and video connected");
   try {
-    await click(a, "Dance");
+    await click(a, "Auto Dance");
+    await click(a, "− Minimize call");
+    await click(a, "Expand call");
+    await click(a, "Immersive view");
+    await a.locator(".restoreCall").waitFor();
+    await a.waitForFunction(
+      () => document.querySelectorAll("[data-feed] video").length === 2,
+    );
+    await click(a, "Restore call");
     await click(a, "Photo Mode");
     await a.waitForFunction(
       () => document.querySelector(".viewfinder").toDataURL().length > 10000,
@@ -292,8 +328,54 @@ try {
     await a.getByRole("button", { name: "Download original" }).waitFor();
     await click(a, "Close memories");
     await click(b, "Close memories");
-    await b.getByText(/Track my dance/).click();
-    await b.getByText(/Show your body|Live motion on/).waitFor();
+    if (process.env.FV_POSE_SAMPLE) {
+      await click(b, "Dance camera");
+      await b.waitForFunction(
+        () => document.querySelectorAll("[data-feed] video").length === 1,
+      );
+      await b.evaluate(async (encoded) => {
+        const image = new Image();
+        image.src = "data:image/jpeg;base64," + encoded;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext("2d");
+        const devices = navigator.mediaDevices;
+        const original = devices.getUserMedia.bind(devices);
+        devices.getUserMedia = async (constraints) => {
+          if (!constraints.video) return original(constraints);
+          const timer = setInterval(() => ctx.drawImage(image, 0, 0), 50);
+          const stream = canvas.captureStream(20);
+          stream.getTracks()[0].onended = () => clearInterval(timer);
+          return stream;
+        };
+      }, readFileSync(process.env.FV_POSE_SAMPLE).toString("base64"));
+      await click(b, "Dance camera");
+      await b.waitForFunction(
+        () => document.querySelectorAll("[data-feed] video").length === 2,
+      );
+    }
+    await click(b, "Live Motion");
+    await b.getByText(/Body not visible|Tracking active/).waitFor();
+    await click(b, "Immersive view");
+    await b.waitForFunction(() =>
+      [...document.querySelectorAll("[data-feed] video")].every(
+        (v) => v.videoWidth > 0 && !v.paused,
+      ),
+    );
+    if (process.env.FV_POSE_SAMPLE) {
+      await b.getByText("Tracking active", { exact: true }).waitFor();
+      const before = tracked;
+      await a.waitForTimeout(1800);
+      assert(tracked - before >= 3, "Remote motion frames missing");
+      console.log(
+        "Remote tracked arm packets while immersive",
+        tracked - before,
+      );
+    }
+    await click(b, "Restore call");
+    await click(b, "Stop");
     for (const p of [a, b]) {
       assert((await position(p)) > 1);
       assert.equal(await p.locator("[data-player] video").count(), 2);
@@ -356,7 +438,7 @@ try {
             heading: 0,
             x: i,
             z: 1,
-            joints: [-1, 0.4, 1, -0.4, 0, 0, 0, 0, 0.1],
+            joints: [-1, 0.4, 1, -0.4, 0, 0, 0, 0, 0.1, ...Array(15).fill(0)],
           }),
         );
       }
@@ -381,6 +463,7 @@ try {
         .locator(".booth")
         .getByText(/Ivy, Pine, Snow, Star/)
         .waitFor();
+      await a.getByLabel(/Group pose/).selectOption("Cheer");
       await click(a, "Wide angle");
       await click(a, "Capture");
       await a.locator(".photoPrint canvas").waitFor();

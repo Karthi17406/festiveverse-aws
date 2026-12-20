@@ -374,6 +374,7 @@ export function Conference({
     isMicrophoneEnabled: mic,
     isScreenShareEnabled: sharing,
   } = useLocalParticipant();
+  const feeds = useTracks([Track.Source.Camera]);
   const shares = useTracks([Track.Source.ScreenShare]);
   const { quality } = useConnectionQualityIndicator({ participant: me });
   const [panel, open] = useState(""),
@@ -439,6 +440,20 @@ export function Conference({
   return (
     <div className="studio">
       <RoomAudioRenderer />
+      {s.aurora && (
+        <div className="cameraFeeds" aria-hidden>
+          {feeds
+            .filter((t) => !t.publication.isMuted)
+            .map((t) => (
+              <div
+                data-feed={t.participant.identity}
+                key={t.publication.trackSid}
+              >
+                <VideoTrack trackRef={t} muted />
+              </div>
+            ))}
+        </div>
+      )}
       <StartAudio label="Enable audio playback" />
       <div className="call-summary">
         <span>

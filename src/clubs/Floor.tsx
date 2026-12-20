@@ -1,4 +1,6 @@
-import { poseRig } from "../photos/motion";
+import { rig, choreography, danceStyles } from "../photos/rig";
+import { liveFace } from "../photos/liveFace";
+import { DanceBar, type Controls } from "./DanceBar";
 import type { RootState } from "@react-three/fiber";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useAnimations, Stars, Sparkles } from "@react-three/drei";
@@ -16,6 +18,8 @@ import { dance } from "../rooms/dance";
 import { api, type Club, type Person } from "./Clubs";
 type Pose = {
   joints?: number[];
+  crop?: number[];
+  received?: number;
   id: string;
   x: number;
   z: number;
@@ -27,6 +31,9 @@ export function useLive(club: string) {
     [online, show] = useState<string[]>([]),
     [calling, call] = useState<string[]>([]);
   const motion = useRef<number[] | undefined>(undefined);
+  const fallback = useRef(false);
+  const crop = useRef<number[] | undefined>(undefined),
+    face = useRef(false);
   const poses = useRef(new Map<string, Pose>());
   useEffect(() => {
     if (!club) return;
@@ -59,10 +66,16 @@ export function useLive(club: string) {
           if (dead) return;
           const m = JSON.parse(e.data);
           if (m.online) {
+            for (const id of poses.current.keys())
+              if (!m.online.includes(id)) poses.current.delete(id);
             show(m.online);
             call(m.calling);
           }
-          if (m.pose) poses.current.set(m.pose.id, m.pose);
+          if (m.pose)
+            poses.current.set(m.pose.id, {
+              ...m.pose,
+              received: performance.now(),
+            });
         };
       } catch {
         retry();
@@ -76,7 +89,16 @@ export function useLive(club: string) {
       poses.current.clear();
     };
   }, [club]);
-  return { socket, online, calling, motion, poses: poses.current };
+  return {
+    socket,
+    online,
+    calling,
+    motion,
+    crop,
+    face,
+    fallback,
+    poses: poses.current,
+  };
 }
 export type Live = ReturnType<typeof useLive>;
 const styles = ["Sway", "Twirl", "Bounce"];
@@ -86,12 +108,14 @@ function Avatar({
   live,
   keys,
   move,
+  beat,
 }: {
   m: Person;
   local: boolean;
   live: Live;
   keys: Set<string>;
   move: React.MutableRefObject<string>;
+  beat?: () => number;
 }) {
   const { scene, animations } = useOutfit(m.coat),
     { actions } = useAnimations(animations, scene);
@@ -115,6 +139,12 @@ function Avatar({
     return map;
   }, [m.name]);
   useEffect(() => () => tag.dispose(), [tag]);
+  const animate = useMemo(() => rig(scene), [scene]);
+  const mask = useMemo(
+    () => (beat ? liveFace(scene, m.id) : undefined),
+    [scene, m.id, !!beat],
+  );
+  useEffect(() => () => mask?.close(), [mask]);
   const destination = useMemo(() => new Vector3(), []);
   const last = useRef(""),
     tick = useRef(0);
@@ -130,7 +160,7 @@ function Avatar({
         x = +keys.has("d") - +keys.has("a"),
         z = +keys.has("s") - +keys.has("w");
       if (x || z) {
-        move.current = "Idle";
+        if (!beat) move.current = "Idle";
         action = keys.has("shift") ? "Run" : "Walk";
         const angle = Math.atan2(x, z) + yaw;
         g.rotation.y = angle;
@@ -144,23 +174,33 @@ function Avatar({
           Math.min(9, g.position.z + Math.cos(angle) * speed),
         );
       }
+      if (
+        beat &&
+        !x &&
+        !z &&
+        (live.motion.current ||
+          live.crop.current ||
+          danceStyles.includes(action))
+      )
+        g.rotation.y = yaw + Math.PI;
       if (action === "Sit") {
         g.position.set(8, 0.05, 2);
         g.rotation.y = -Math.PI / 2;
       }
       cam.follow(camera, g.position, dt);
-      if ((tick.current += dt) > 0.105) {
+      if ((tick.current += dt) >= (beat ? 0.055 : 0.105)) {
         tick.current = 0;
         const p = {
           id: m.id,
-          joints: live.motion.current,
+          joints: live.motion.current?.map((n) => Math.round(n * 1000) / 1000),
+          crop: live.crop.current?.map((n) => Math.round(n * 1000) / 1000),
           x: g.position.x,
           z: g.position.z,
           heading: g.rotation.y,
           action,
         };
         live.poses.set(m.id, p);
-        if (live.socket?.readyState === 1)
+        if (live.socket?.readyState === 1 && live.socket.bufferedAmount < 8192)
           live.socket.send(JSON.stringify({ ...p, type: "pose" }));
       }
     } else {
@@ -171,17 +211,30 @@ function Avatar({
       g.rotation.y = p.heading;
       action = p.action;
     }
-    if (last.current !== action) {
+    const remote = live.poses.get(m.id);
+    const fresh = remote && performance.now() - (remote.received || 0) < 550;
+    const joints = local
+      ? live.motion.current
+      : fresh
+        ? remote?.joints
+        : undefined;
+    mask?.update(local ? live.crop.current : fresh ? remote?.crop : undefined);
+    const custom = beat && danceStyles.includes(action);
+    const clipName = custom || joints ? "Idle" : action;
+    if (last.current !== clipName) {
       for (const clip of Object.values(actions)) clip?.stop();
-      (actions[action] || actions.Idle)?.reset().play();
-      last.current = action;
+      (actions[clipName] || actions.Idle)?.reset().play();
+      last.current = clipName;
     }
     dance(scene, {
       dance: action,
       dancingUntil: styles.includes(action) ? Infinity : 0,
     });
-    const joints = local ? live.motion.current : live.poses.get(m.id)?.joints;
-    if (joints) poseRig(scene, joints);
+    if (beat)
+      animate(
+        joints ?? (custom ? choreography(action, beat()) : undefined),
+        dt,
+      );
     if (action === "Sit")
       for (const side of [-1, 1]) {
         const leg = scene.getObjectByName("thigh" + side),
@@ -524,12 +577,32 @@ export function Floor({
   live,
   id,
   stage,
+  controls,
 }: {
   c: Club;
   live: Live;
   id: string;
   stage?: React.RefObject<RootState | null>;
+  controls?: Controls;
 }) {
+  const offset = useMemo(() => c.now - Date.now(), [c.now]);
+  const beat = () => {
+    const p = c.player,
+      now = Date.now() + offset;
+    const bpm =
+      (
+        {
+          "starter-bells": 126,
+          "starter-joy": 120,
+          "starter-holly": 132,
+          "starter-elise": 116,
+          "starter-star": 110,
+        } as Record<string, number>
+      )[p?.key || ""] || 120;
+    return p?.playing
+      ? ((p.position + (now - p.at) / 1000) * bpm) / 60
+      : now / 500;
+  };
   const keys = useMemo(() => new Set<string>(), []),
     move = useRef("Idle"),
     [style, set] = useState("Sway");
@@ -542,7 +615,7 @@ export function Floor({
       clear = () => keys.clear();
     function sync(e: MessageEvent) {
       const m = JSON.parse(e.data);
-      if (m.group) move.current = m.group;
+      if (!controls && m.group) move.current = m.group;
     }
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -588,6 +661,7 @@ export function Floor({
                 live={live}
                 keys={keys}
                 move={move}
+                beat={controls ? beat : undefined}
               />
             ))}
         </Canvas>
@@ -605,21 +679,29 @@ export function Floor({
             {"←↑↓→"[i]}
           </button>
         ))}
-        <select value={style} onChange={(e) => set(e.target.value)}>
-          {styles.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-        <button onClick={() => (move.current = style)}>Dance</button>
-        <button
-          onClick={() =>
-            live.socket?.send(JSON.stringify({ type: "group", action: style }))
-          }
-        >
-          Group dance
-        </button>
-        <button onClick={() => (move.current = "Idle")}>Stop</button>
-        <button onClick={() => (move.current = "Sit")}>Sit</button>
+        {controls ? (
+          <DanceBar controls={controls} live={live} move={move} id={id} />
+        ) : (
+          <>
+            <select value={style} onChange={(e) => set(e.target.value)}>
+              {styles.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+            <button onClick={() => (move.current = style)}>Dance</button>
+            <button
+              onClick={() =>
+                live.socket?.send(
+                  JSON.stringify({ type: "group", action: style }),
+                )
+              }
+            >
+              Group dance
+            </button>
+            <button onClick={() => (move.current = "Idle")}>Stop</button>
+            <button onClick={() => (move.current = "Sit")}>Sit</button>
+          </>
+        )}
       </div>
     </>
   );

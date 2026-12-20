@@ -367,6 +367,10 @@ export default function Celebration({
   }
   const [joining, pending] = useState(false);
   const floor = social.aurora;
+  const [view, changeView] = useState("expanded");
+  useEffect(() => {
+    if (!floor || !call) changeView("expanded");
+  }, [floor, call]);
   if (village && !call && !floor)
     return (
       <div className="room-call call-buttons">
@@ -379,6 +383,9 @@ export default function Celebration({
         <Aurora
           social={social}
           call={!!call}
+          session={call}
+          view={view}
+          changeView={changeView}
           notice={notice}
           joining={joining}
           join={async () => {
@@ -400,12 +407,26 @@ export default function Celebration({
         <section
           className={
             "celebration " +
-            (floor ? "auroraCall " : "") +
+            (floor ? "auroraCall " + view + " " : "") +
             (village || floor ? "floating" : "") +
             (call ? " live" : "")
           }
         >
-          <div className="call-frame">
+          <div className="call-frame" inert={floor && view === "immersive"}>
+            {floor && call && (
+              <div className="viewBar">
+                <button
+                  onClick={() =>
+                    changeView(view === "mini" ? "expanded" : "mini")
+                  }
+                >
+                  {view === "mini" ? "Expand call" : "− Minimize call"}
+                </button>
+                <button onClick={() => changeView("immersive")}>
+                  Immersive view
+                </button>
+              </div>
+            )}
             {!village && !floor && (
               <div className="call-brand">
                 <Snowflake /> FestiveVerse · {r.name}

@@ -6,7 +6,7 @@ import {
   useState,
   type RefObject,
 } from "react";
-import { Camera } from "lucide-react";
+
 import type { RootState } from "@react-three/fiber";
 import { post } from "../rooms/useRooms";
 import { type Live } from "../clubs/Floor";
@@ -22,7 +22,6 @@ import {
   png,
 } from "./render";
 import { type Memory, Memories, warning, photoRequest } from "./Memories";
-import { trackDance } from "./motion";
 
 type Shot = { key: string; at: number; people: Participant[] };
 type Session = Shot & { owner: string; declined: string[] };
@@ -34,6 +33,8 @@ type Snapshot = {
 };
 type Frame = Shot & { image: HTMLCanvasElement };
 type Props = {
+  open: boolean;
+  show: (v: boolean) => void;
   club: string;
   id: string;
   host: boolean;
@@ -171,9 +172,17 @@ function Review({
   );
 }
 
-export function Booth({ club, id, host, live, name, stage }: Props) {
+export function Booth({
+  club,
+  id,
+  host,
+  live,
+  name,
+  stage,
+  open,
+  show,
+}: Props) {
   const [data, set] = useState<Snapshot>(),
-    [open, show] = useState(false),
     [gallery, browse] = useState(false),
     [shot, review] = useState<Frame>(),
     [lens, adjust] = useState<Lens>(defaults),
@@ -182,8 +191,6 @@ export function Booth({ club, id, host, live, name, stage }: Props) {
     [flash, indicate] = useState(false),
     [seconds, duration] = useState(5),
     [remaining, count] = useState(0),
-    [tracking, track] = useState(false),
-    [motion, status] = useState(""),
     [busy, wait] = useState(false);
   const preview = useRef<HTMLCanvasElement>(null),
     offset = useRef(0),
@@ -238,16 +245,6 @@ export function Booth({ club, id, host, live, name, stage }: Props) {
       live.socket?.removeEventListener("message", listen);
     };
   }, [live.socket, refresh]);
-  useEffect(() => {
-    if (!tracking) return;
-    const control = new AbortController();
-    status("Loading local motion tracker…");
-    void trackDance(id, live, status, control.signal).catch(() => {
-      status("Tracking unavailable on this device");
-      track(false);
-    });
-    return () => control.abort();
-  }, [tracking, id]);
   const livePeople = (): Participant[] =>
     session?.people ??
     [...new Set([id, ...(data?.instant || [])])].map((uid) => ({
@@ -337,15 +334,6 @@ export function Booth({ club, id, host, live, name, stage }: Props) {
     action("accept", { face, align });
   return (
     <>
-      <button
-        className="cameraButton"
-        aria-label="Photo Mode"
-        title="Photo Mode"
-        onClick={() => show(!open)}
-      >
-        <Camera size={18} />
-        {tracking && <small className="trackingLight">Motion</small>}
-      </button>
       {gallery && (
         <Memories
           club={club}
@@ -359,7 +347,11 @@ export function Booth({ club, id, host, live, name, stage }: Props) {
       )}
       {(invite || approvals || flash || session?.at) &&
         createPortal(
-          <div className="clubShell photoBanner">
+          <div
+            className={
+              "clubShell photoBanner" + (session?.at ? " counting" : "")
+            }
+          >
             <aside className="photoNotice" role="status">
               {flash ? (
                 "✦ Photo captured"
@@ -434,6 +426,22 @@ export function Booth({ club, id, host, live, name, stage }: Props) {
                     ref={preview}
                   />
                   {problem && <small role="alert">{problem}</small>}
+                  {session && (
+                    <label>
+                      Group pose for lined-up avatars
+                      <select
+                        disabled={!!session.at}
+                        value={lens.pose || ""}
+                        onChange={(e) =>
+                          adjust({ ...lens, pose: e.target.value })
+                        }
+                      >
+                        <option value="">Current dance</option>
+                        <option>Cheer</option>
+                        <option>Wave</option>
+                      </select>
+                    </label>
+                  )}
                   <div className="lens">
                     {(["yaw", "pitch", "zoom"] as const).map((key, i) => (
                       <label key={key}>
@@ -566,22 +574,6 @@ export function Booth({ club, id, host, live, name, stage }: Props) {
               <small>{warning}</small>
             </>
           )}
-          <label>
-            <input
-              type="checkbox"
-              checked={tracking}
-              disabled={!tracking && !cameraFeed(id)}
-              onChange={(e) => {
-                track(e.target.checked);
-                status("");
-              }}
-            />{" "}
-            Track my dance from call video · share joint angles
-          </label>
-          <small>
-            {motion ||
-              "Enable your call camera to use live faces or motion tracking."}
-          </small>
           {!active && <p>Waiting for a secure connection…</p>}
           {error && <p role="alert">{error}</p>}
         </section>

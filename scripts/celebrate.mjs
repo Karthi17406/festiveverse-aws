@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "vite";
 import { setTimeout as pause } from "node:timers/promises";
-const testing = process.argv.includes("--test-photos");
+const testAurora = process.argv.includes("--test-aurora");
+const testing = testAurora || process.argv.includes("--test-photos");
 const dev = process.argv.includes("--dev");
 const port = testing ? 7980 : dev ? 7890 : 7880;
 const dir = mkdtempSync(join(tmpdir(), "festiveverse-"));
@@ -82,7 +83,10 @@ try {
   child.on("exit", () => process.exit(1));
   if (testing) {
     try {
-      await import("./photos-browser.mjs");
+      if (testAurora) {
+        process.env.FV_URL = "http://127.0.0.1:5290";
+        await import("./aurora-browser.mjs");
+      } else await import("./photos-browser.mjs");
     } finally {
       await server.close();
     }

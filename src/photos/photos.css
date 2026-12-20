@@ -1,22 +1,3 @@
-.aurora button.cameraButton {
-  position: fixed;
-  left: 18px;
-  bottom: 22px;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  background: linear-gradient(145deg, #a0ffed, #77bffd);
-  color: #0a2639;
-  border-radius: 50%;
-  box-shadow: 0 0 22px #7cefe855;
-  pointer-events: auto;
-  z-index: 3;
-}
-.cameraButton svg {
-  width: 24px;
-  height: 24px;
-}
 .aurora .booth,
 .photoNotice {
   position: fixed;
@@ -114,12 +95,6 @@
   text-align: center;
 }
 @media (max-width: 900px) {
-  .aurora button.cameraButton {
-    left: 10px;
-    bottom: 116px;
-    width: 43px;
-    height: 43px;
-  }
   .aurora .booth {
     right: 2vw;
     width: 96vw;
@@ -143,14 +118,6 @@
   main:has(.booth) .celebration.auroraCall {
     max-width: calc(100vw - 490px);
   }
-}
-.aurora .trackingLight {
-  position: absolute;
-  bottom: 100%;
-  color: white;
-  background: #97443b;
-  padding: 4px 9px;
-  border-radius: 12px;
 }
 .clubShell.photoBanner {
   z-index: 9000;

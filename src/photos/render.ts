@@ -17,11 +17,17 @@ export type Participant = {
   face: boolean;
   align: boolean;
 };
-export type Lens = { yaw: number; pitch: number; zoom: number; wide: boolean };
+export type Lens = {
+  yaw: number;
+  pitch: number;
+  zoom: number;
+  wide: boolean;
+  pose?: string;
+};
 export const defaults: Lens = { yaw: 0, pitch: 9, zoom: 1, wide: false };
 export function cameraFeed(id: string) {
   const video = document.querySelector<HTMLVideoElement>(
-    '[data-player="' + CSS.escape(id) + '"] video',
+    '[data-feed="' + CSS.escape(id) + '"] video',
   );
   const track = (video?.srcObject as MediaStream | null)?.getVideoTracks()[0];
   if (
@@ -40,7 +46,7 @@ function faceMesh(p: Participant) {
   if (!video)
     throw Error(
       p.name +
-        "’s call camera is unavailable. Show video tiles or choose cartoon faces.",
+        "’s call camera is unavailable. Enable the camera or choose cartoon faces.",
     );
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
@@ -134,7 +140,24 @@ export function renderPhoto(
         avatar.visible = false;
         continue;
       }
-      if (p.align) avatar.position.copy(right).multiplyScalar(slots.get(p.id)!);
+      if (p.align) {
+        avatar.position.copy(right).multiplyScalar(slots.get(p.id)!);
+        if (lens.pose)
+          for (const side of [-1, 1]) {
+            const arm = avatar.getObjectByName("arm" + side);
+            const elbow = avatar.getObjectByName("elbow" + side);
+            if (!arm || !elbow) continue;
+            const shoulder = arm.quaternion.clone(),
+              forearm = elbow.quaternion.clone();
+            const up = lens.pose === "Cheer" || side === 1;
+            arm.rotation.set(0.15, 0, side * (up ? 2.1 : 0.4));
+            elbow.rotation.set(0.12, 0, side * (up ? 0.8 : 0.2));
+            restore.push(() => {
+              arm.quaternion.copy(shoulder);
+              elbow.quaternion.copy(forearm);
+            });
+          }
+      }
       avatar.rotation.y = yaw + Math.PI;
       bounds.expandByPoint(avatar.position);
       const tag = avatar.children.find((o) => o.type === "Sprite");
@@ -145,7 +168,17 @@ export function renderPhoto(
           tag.visible = was;
         });
       }
-      if (p.face) {
+      // The dance-floor opt-in never grants photo permission.
+      const overlay = avatar.getObjectByName("liveFace");
+      const useCrop = p.face && overlay?.visible;
+      if (overlay && !useCrop) {
+        const was = overlay.visible;
+        overlay.visible = false;
+        restore.push(() => {
+          overlay.visible = was;
+        });
+      }
+      if (p.face && !useCrop) {
         const head = avatar.getObjectByName("head");
         if (!head) throw Error("Avatar is still loading");
         const face = faceMesh(p);

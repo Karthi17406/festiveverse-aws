@@ -176,3 +176,198 @@ main:has(.aurora) > .room-call {
     flex-shrink: 0;
   }
 }
+
+/* Keep subscribed video sinks in the viewport for adaptive streaming. */
+.cameraFeeds {
+  position: fixed;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.cameraFeeds div,
+.cameraFeeds video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 480px;
+  height: 300px;
+}
+.viewBar {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.viewBar button,
+.aurora .restoreCall {
+  border: 1px solid #a8f5e6;
+  background: #14244d;
+  color: white;
+  border-radius: 24px;
+  font: 600 13px Manrope;
+  padding: 9px 14px;
+  pointer-events: auto;
+}
+.aurora .restoreCall {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 4;
+}
+main .celebration.auroraCall.immersive {
+  opacity: 0;
+  pointer-events: none;
+}
+main .celebration.auroraCall.immersive * {
+  pointer-events: none;
+}
+main .celebration.auroraCall.mini {
+  width: min(360px, 94vw);
+  max-height: 40dvh;
+}
+.auroraCall.mini .call-frame {
+  padding: 8px;
+}
+.auroraCall.mini
+  :is(
+    .dock,
+    .drawer,
+    .call-summary,
+    .tile-tools,
+    .emoji-row,
+    .requests,
+    .presentation
+  ) {
+  display: none;
+}
+.auroraCall.mini .studio .group-tiles {
+  display: flex;
+  overflow: auto;
+  gap: 4px;
+}
+.auroraCall.mini .studio .group-tiles figure[data-player] {
+  height: 92px;
+  min-width: 100px;
+  flex: 1;
+}
+.auroraCall.mini figcaption {
+  font-size: 10px;
+}
+.aurora .clubMoves {
+  width: max-content;
+  max-width: 96vw;
+  align-items: center;
+  padding: 7px;
+  gap: 4px;
+  border-radius: 22px;
+  box-shadow: 0 6px 28px #06082980;
+  border: 1px solid #b3fff840;
+  background: #0c1335e8;
+  backdrop-filter: blur(16px);
+}
+.aurora .clubMoves button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 16px;
+  min-width: 30px;
+  min-height: 34px;
+  justify-content: center;
+  padding: 6px 9px;
+  font: 600 12px Manrope;
+  color: #fff;
+}
+.aurora .clubMoves svg {
+  width: 16px;
+  height: 16px;
+}
+.aurora .clubMoves [aria-pressed="true"],
+.aurora .clubMoves [aria-expanded="true"] {
+  background: #94f6de;
+  color: #101936;
+}
+.stylesMenu,
+.danceStatus,
+.debugRig {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  border-radius: 18px;
+  background: #101737f5;
+  box-shadow: 0 8px 28px #04082b66;
+}
+.stylesMenu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: min(375px, 88vw);
+  padding: 14px;
+  font: 500 13px Manrope;
+  max-height: 50dvh;
+  overflow: auto;
+}
+.stylesMenu :is(label, strong, small) {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding: 3px;
+}
+.danceStatus {
+  pointer-events: none;
+  font: 600 12px Manrope;
+  color: #abffe8;
+  padding: 6px 14px;
+}
+.danceStatus:empty {
+  display: none;
+}
+.debugRig {
+  pointer-events: none;
+  bottom: calc(100% + 46px);
+  max-width: 80vw;
+}
+.aurora .clubPanel.compact {
+  width: auto;
+}
+@media (max-width: 800px) {
+  .aurora .clubMoves {
+    width: 96vw;
+  }
+  .aurora .clubMoves button {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .aurora .clubMoves button:not([title]) svg {
+    display: none;
+  }
+  .aurora .clubMoves button {
+    min-width: 26px;
+    min-height: 30px;
+  }
+  main .celebration.auroraCall {
+    bottom: 24dvh;
+  }
+  .aurora .restoreCall {
+    top: auto;
+    bottom: 23dvh;
+  }
+}
+.aurora .restoreDJ {
+  position: fixed;
+  pointer-events: auto;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+}
+body:has(.photoBanner.counting)
+  :is(
+    .auroraCall,
+    .aurora .clubMoves,
+    .aurora .clubPanel,
+    .aurora .booth,
+    .aurora .cameraButton,
+    .aurora .restoreDJ,
+    .aurora .restoreCall
+  ) {
+  opacity: 0;
+  pointer-events: none;
+}

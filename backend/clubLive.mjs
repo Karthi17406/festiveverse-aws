@@ -84,7 +84,7 @@ export function clubLive(server, db, same, valid) {
         if (++count > 36 || !active(ws) || group.get(uid) !== ws)
           return ws.close();
         try {
-          const { type, x, z, heading, action, kind, to, sdp, joints } =
+          const { type, x, z, heading, action, kind, to, sdp, joints, crop } =
             JSON.parse(buf.toString());
           if (type === "instantOpt" && club.startsWith("aurora:")) {
             ws.instant = action === true;
@@ -98,6 +98,15 @@ export function clubLive(server, db, same, valid) {
             "Sway",
             "Bounce",
             "Twirl",
+            "Freestyle",
+            "Disco",
+            "Hip-hop",
+            "Christmas dance",
+            "Hands up",
+            "Side-to-side sway",
+            "Clap dance",
+            "Robot dance",
+            "Party jump",
           ];
           if (type === "emote" && ["✨", "❤️", "👏", "🔥"].includes(action))
             broadcast({ emote: action, uid }, null, true);
@@ -128,9 +137,16 @@ export function clubLive(server, db, same, valid) {
                 heading,
                 action,
                 id: uid,
+                crop:
+                  club.startsWith("aurora:") &&
+                  Array.isArray(crop) &&
+                  crop.length === 4 &&
+                  crop.every((n) => Number.isFinite(n) && n >= 0 && n <= 1)
+                    ? crop
+                    : undefined,
                 joints:
                   Array.isArray(joints) &&
-                  joints.length === 9 &&
+                  joints.length === 24 &&
                   joints.every(
                     (n) => Number.isFinite(n) && Math.abs(n) <= Math.PI,
                   )
