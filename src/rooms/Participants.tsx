@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { LiveList } from "../arena/Live";
+import { ROOM_CAPACITY } from "../../backend/capacity.mjs";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Copy, X, Users, Lock, Unlock, MicOff } from "lucide-react";
+import { X, Users, Lock, Unlock, MicOff } from "lucide-react";
 import type { Participant } from "livekit-client";
 import type { Social } from "./Activities";
 import { InviteButton } from "../clubs/Invites";
 import { RoomAccess } from "../clubs/RoomAccess";
 import { GalleryButton } from "../photos/Memories";
+import { RoomLink } from "./RoomLink";
 import { Requests } from "./Rooms";
 import "./participants.css";
 
@@ -23,10 +26,7 @@ export function Participants({
   const room = s.room!,
     host = room.host === s.id;
   const online = new Set(people.map((p) => p.identity));
-  const [notice, say] = useState("");
   const closeButton = useRef<HTMLButtonElement>(null);
-  const invite = room.invitation;
-  const active = invite && invite.until > Date.now() / 1000;
   const local = import.meta.env.VITE_BACKEND !== "aws";
   useEffect(() => {
     const trigger = document.activeElement;
@@ -36,20 +36,6 @@ export function Participants({
         trigger.focus({ preventScroll: true });
     };
   }, []);
-  useEffect(() => {
-    say("");
-  }, [invite?.token]);
-  async function copyLink() {
-    if (!invite) return;
-    const link =
-      location.origin + location.pathname + "#invite=" + invite.token;
-    try {
-      await navigator.clipboard.writeText(link);
-      say("Link copied");
-    } catch {
-      say(link);
-    }
-  }
   return createPortal(
     <aside
       className="clubShell meetingPeople"
@@ -63,47 +49,20 @@ export function Participants({
       <div className="peopleHeader">
         <Users size={19} />
         <h2>Participants</h2>
-        <span>{people.length}/6</span>
+        <span>
+          {people.length}/{ROOM_CAPACITY}
+        </span>
         <button aria-label="Close panel" ref={closeButton} onClick={close}>
           <X size={18} />
         </button>
       </div>
       <div className="peopleScroll">
         <div className="peopleActions">
-          {host && local && <InviteButton club={room.code} room />}
-          {active && (
-            <button aria-label="Copy invitation link" onClick={copyLink}>
-              <Copy size={16} /> Copy link
-            </button>
-          )}
+          {host && local && <InviteButton club={room.code} meeting={s} />}
         </div>
-        {notice && <p role="status">{notice}</p>}
-        {active ? (
-          <details>
-            <summary>Room code &amp; link details</summary>
-            <code>{invite.code}</code>
-            <small>
-              Expires at {new Date(invite.until * 1000).toLocaleTimeString()}
-            </small>
-            {host && (
-              <div className="peopleActions">
-                <button disabled={s.busy} onClick={() => s.request("renew")}>
-                  New invitation
-                </button>
-                <button disabled={s.busy} onClick={() => s.request("revoke")}>
-                  Revoke invite
-                </button>
-              </div>
-            )}
-          </details>
-        ) : host ? (
-          <button disabled={s.busy} onClick={() => s.request("renew")}>
-            New invitation
-          </button>
-        ) : (
-          <small>Invitation inactive</small>
-        )}
+        <RoomLink state={s} />
         <Requests state={s} />
+        <LiveList s={s} close={close} />
         <h3>In this call · {people.length}</h3>
         {[true, false].map((inCall) => {
           const members = room.members.filter(

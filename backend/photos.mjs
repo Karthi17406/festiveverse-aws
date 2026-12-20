@@ -58,7 +58,8 @@ export function photos(db, presence, files = photoStorage(db.sql.location())) {
       face,
       align,
     });
-    const publicPeople = (ps) => ps.map(({ connection, ...p }) => p);
+    const publicPeople = (ps) =>
+      ps.map(({ connection: _connection, ...p }) => p);
     const change = () => presence.photoChanged(club);
     let s = sessions.get(club);
     if (

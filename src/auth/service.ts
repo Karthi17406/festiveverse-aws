@@ -8,7 +8,9 @@ export type Profile = import("./cognito").Profile & {
   created?: number;
   coat?: import("../world/outfit").Coat;
 };
-const cloud = import.meta.env.VITE_BACKEND === "aws";
+const hosted = import.meta.env.VITE_BACKEND === "hosted";
+const cloud = hosted || import.meta.env.VITE_BACKEND === "aws";
+let signup: { email: string; profile: object } | undefined;
 const remote = () => import("./cognito");
 let access = "",
   expires = 0,
@@ -54,17 +56,33 @@ async function call(op: string, fields: Record<string, unknown> = {}) {
   if (!response.ok) throw Error(data.error);
   return data;
 }
+async function restore() {
+  if (!hosted) return call("session");
+  const jwt = await (await remote()).hostedToken();
+  if (!jwt) return null;
+  return call("exchange", { jwt });
+}
+async function establish(user: Profile | null) {
+  if (!hosted || !user) return user;
+  const jwt = await (await remote()).identityToken();
+  const profile =
+    signup?.email === user.email.toLowerCase() ? signup.profile : undefined;
+  signup = undefined;
+  generation++;
+  pending = undefined;
+  return accept(await call("exchange", { jwt, profile }));
+}
 export async function session(): Promise<Profile | null> {
-  if (cloud) return (await remote()).session();
+  if (cloud && !hosted) return (await remote()).session();
   const current = generation;
-  return (pending ??= call("session")
+  return (pending ??= restore()
     .then((data) => (current === generation ? accept(data) : null))
     .finally(() => {
       if (current === generation) pending = undefined;
     }));
 }
 export async function identityToken() {
-  if (cloud) return (await remote()).identityToken();
+  if (cloud && !hosted) return (await remote()).identityToken();
   if (!owner) throw Error("Sign in first.");
   if (Date.now() + 5000 >= expires) await session();
   if (!access) throw Error("Session expired.");
@@ -74,7 +92,7 @@ export async function login(
   email: string,
   password: string,
 ): Promise<Profile | null> {
-  if (cloud) return (await remote()).login(email, password);
+  if (cloud) return establish(await (await remote()).login(email, password));
   const data = await call("login", { email, password });
   generation++;
   pending = undefined;
@@ -91,15 +109,18 @@ export async function register(
   username: string,
   fields: { avatar: string; bio: string; picture: string; private: boolean },
 ) {
+  if (hosted)
+    signup = { email: email.toLowerCase(), profile: { username, ...fields } };
   return cloud
     ? (await remote()).register(email, password, name)
     : call("register", { email, password, name, username, ...fields });
 }
 export async function logout() {
-  if (cloud) return (await remote()).logout();
+  if (cloud && !hosted) return (await remote()).logout();
   generation++;
   pending = undefined;
   await call("logout", { id: owner });
+  if (hosted) await (await remote()).logout();
   access = owner = "";
   expires = 0;
 }
@@ -114,7 +135,7 @@ export async function reset(email: string, code: string, password: string) {
     : call("reset", { email, password, code });
 }
 export async function verify(email: string, code: string) {
-  if (cloud) return (await remote()).verify(email, code);
+  if (cloud) return establish(await (await remote()).verify(email, code));
 }
 export async function resend(email: string) {
   if (cloud) return (await remote()).resend(email);

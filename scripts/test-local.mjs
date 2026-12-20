@@ -4,6 +4,7 @@ import { once } from "node:events";
 process.env.FV_DATABASE = ":memory:";
 process.env.VITE_BACKEND = "local";
 const server = await createServer({
+  cacheDir: "node_modules/.vite-local-tests",
   server: { host: "127.0.0.1", port: 5188, open: false },
 });
 try {
@@ -11,9 +12,11 @@ try {
   const child = spawn(
     process.execPath,
     [
-      process.env.FV_CLUB_TEST
-        ? "scripts/club-browser.mjs"
-        : "scripts/local-browser.mjs",
+      process.env.FV_WORLD_TEST
+        ? "check.mjs"
+        : process.env.FV_CLUB_TEST
+          ? "scripts/club-browser.mjs"
+          : "scripts/local-browser.mjs",
     ],
     {
       stdio: "inherit",

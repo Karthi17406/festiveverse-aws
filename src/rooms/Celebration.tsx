@@ -385,6 +385,10 @@ export default function Celebration({
   useEffect(() => {
     changeView("expanded");
   }, [floor, village, call]);
+  const challenge = r.party?.frost?.event;
+  useEffect(() => {
+    if (challenge?.done && challenge.start) changeView("expanded");
+  }, [challenge?.id, challenge?.done]);
   const minimized = village && !floor && view === "mini";
   if (village && !call && !floor)
     return (
@@ -517,8 +521,10 @@ export default function Celebration({
               <div className="ready-layout">
                 <Preview entry={entry} start={start} />
                 <section className="roster">
-                  <Rooms state={social} />
-                  <button onClick={entry.leave}>Sign out</button>
+                  <Rooms state={social} signOut={entry.leave} />
+                  {(!social.room || social.room.waiting) && (
+                    <button onClick={entry.leave}>Sign out</button>
+                  )}
                 </section>
               </div>
             )}

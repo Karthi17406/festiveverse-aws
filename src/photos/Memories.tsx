@@ -248,10 +248,12 @@ export function Memories({
   );
 }
 export function GalleryButton({
+  icon,
   club,
   id,
   host,
 }: {
+  icon?: React.ReactNode;
   club: string;
   id: string;
   host: boolean;
@@ -259,7 +261,7 @@ export function GalleryButton({
   const [open, show] = useState(false);
   return (
     <>
-      <button onClick={() => show(true)}>Memories</button>
+      <button onClick={() => show(true)}>{icon}Memories</button>
       {open && (
         <Memories club={club} id={id} host={host} close={() => show(false)} />
       )}

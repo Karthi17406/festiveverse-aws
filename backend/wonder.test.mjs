@@ -73,7 +73,8 @@ test("competing holds, cancellation and privacy", async (t) => {
   );
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
   const owner = run("Olive").mine;
-  assert.equal(owner.items[0].status, "Reserved");
+  assert.equal(owner.items[0].status, "Available");
+  assert.equal(owner.version, 1);
   assert.doesNotMatch(JSON.stringify(owner), /Robin|holder/);
   assert.equal(run("Holly").lists[0].items[0].status, "Reserved");
   assert.throws(() => run("Holly", "cancel", args));

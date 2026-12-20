@@ -34,7 +34,11 @@ export function controls(
   view: ReturnType<typeof orbit>,
 ) {
   const detach = view.attach(canvas);
-  usePlayer.setState({ ...spawn, panel: "" });
+  // A tournament invitation can open the arena while the village mounts.
+  usePlayer.setState(({ panel }) => ({
+    ...spawn,
+    panel: panel === "Frost Arena" ? panel : "",
+  }));
   function press(e: KeyboardEvent) {
     if (e.repeat || document.querySelector(".clubShell")) return;
     if (e.code === "Escape") return panel("");

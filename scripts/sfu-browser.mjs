@@ -209,7 +209,7 @@ try {
     await b.waitForFunction(
       () =>
         document.querySelectorAll("[data-player]").length === 5 &&
-        document.body.innerText.includes("connected · 5/6"),
+        document.body.innerText.includes("connected · 5/16"),
     );
     console.log("LiveKit signal reconnected to five-member room");
     await click(b, "Explore village");

@@ -1,3 +1,7 @@
+import { ROOM_CAPACITY } from "../../backend/capacity.mjs";
+import { GiftExchange } from "./GiftExchange";
+import { Gift } from "lucide-react";
+import { CallChallenges } from "../arena/Challenge";
 import { Participants } from "./Participants";
 import { useState, useEffect, useRef, memo, type ReactNode } from "react";
 import {
@@ -89,6 +93,7 @@ function Reaction({ event }: { event: Member["reaction"] }) {
   ) : null;
 }
 function Tile({
+  wishlist,
   person,
   pinned,
   pin,
@@ -98,6 +103,7 @@ function Tile({
   localHost,
   warn,
 }: {
+  wishlist: () => void;
   person: Participant;
   pinned: boolean;
   pin: () => void;
@@ -145,6 +151,13 @@ function Tile({
         {host === person.identity ? " · Host" : ""}
       </figcaption>
       <div className="tile-tools">
+        <button
+          onClick={wishlist}
+          aria-label={person.name + "'s Wishlist"}
+          title={person.name + "'s Wishlist"}
+        >
+          <Gift />
+        </button>
         <button
           aria-label={(pinned ? "Unpin " : "Pin ") + person.name}
           aria-pressed={pinned}
@@ -435,6 +448,7 @@ export function Conference({
     }
   }
   const [started] = useState(Date.now);
+  const [giftTarget, showGifts] = useState("");
   const [pin, focus] = useState("");
   const pinned = people.find((p) => p.identity === pin);
   useEffect(() => {
@@ -445,6 +459,7 @@ export function Conference({
   return (
     <div className="studio">
       <RoomAudioRenderer />
+      {!collapsed && <CallChallenges s={s} />}
       {s.aurora && (
         <div className="cameraFeeds" aria-hidden>
           {feeds
@@ -462,9 +477,10 @@ export function Conference({
       <StartAudio label="Enable audio playback" />
       <div className="call-summary">
         <span>
-          {state} · {people.length}/6
+          {state} · {people.length}/{ROOM_CAPACITY}
         </span>
         <Clock started={started} />
+        <GiftExchange s={s} target={giftTarget} select={showGifts} />
         {mic && <InputMeter person={me} />}
         {quality === "poor" && (
           <span>Weak connection · Try turning off video</span>
@@ -486,10 +502,11 @@ export function Conference({
                 <strong>{share.participant.name} is presenting</strong>
               </div>
             )}
-            <div className="group-tiles" data-count={people.length}>
+            <div className="group-tiles" data-count={people.length} data-large={people.length > 6}>
               {people.map((p) => (
                 <Tile
                   key={p.identity}
+                  wishlist={() => showGifts(p.identity)}
                   person={p}
                   pinned={p === pinned}
                   pin={() => focus(p === pinned ? "" : p.identity)}

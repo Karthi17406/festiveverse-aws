@@ -63,7 +63,7 @@ test("public discovery, activity, reservation secrecy, expiry and cancel across 
   assert.equal(run(c, "cancel", hold).lists[0].items[0].status, "Available");
   assert.equal(run(a, "seen", { all: true }).social.unread, 0);
   run(a, "preferences", { enabled: false });
-  run(b, "edit", { ...wish, item, version: 4, name: "Blue bear" });
+  run(b, "edit", { ...wish, item, version: 1, name: "Blue bear" });
   assert.equal(run(a).social.feed.length, 2);
   assert.equal(run(a).social.notifications.length, 1);
   assert.equal(run(a, "unfollow", { to: b }).social.feed.length, 0);

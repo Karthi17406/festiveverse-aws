@@ -91,11 +91,15 @@ export function validRegistration(u) {
     u.name.trim() &&
     typeof u.email === "string" &&
     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email) &&
-    u.pk === "account:" + u.email.toLowerCase() &&
     Number.isInteger(u.rev) &&
     u.rev > 0 &&
-    /^[a-f0-9]{32}$/.test(u.salt) &&
-    /^[a-f0-9]{128}$/.test(u.digest) &&
+    ((u.pk === "account:" + u.email.toLowerCase() &&
+      /^[a-f0-9]{32}$/.test(u.salt) &&
+      /^[a-f0-9]{128}$/.test(u.digest)) ||
+      (u.pk === "account:cognito:" + u.id &&
+        /^https:\/\/cognito-idp\.ap-southeast-2\.amazonaws\.com\/ap-southeast-2_[a-zA-Z0-9]+$/.test(
+          u.issuer,
+        ))) &&
     !u.deleted &&
     !u.deletedAt &&
     !u.disabled &&

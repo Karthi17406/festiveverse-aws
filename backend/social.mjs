@@ -122,7 +122,7 @@ export function social(db, id, b, affected, list) {
       const changed = updateProfile(db, id, b, self);
       if (!self.private && b.private)
         write(
-          "DELETE FROM holds WHERE owner=? AND holder NOT IN (SELECT src FROM follows WHERE dst=? AND approved=1)",
+          "DELETE FROM holds WHERE expires<9007199254740991 AND owner=? AND holder NOT IN (SELECT src FROM follows WHERE dst=? AND approved=1)",
           id,
           id,
         );
@@ -157,7 +157,11 @@ export function social(db, id, b, affected, list) {
         event(to, "followed");
       } else if (action === "unfollow") {
         if (target.private)
-          write("DELETE FROM holds WHERE holder=? AND owner=?", id, to);
+          write(
+            "DELETE FROM holds WHERE expires<9007199254740991 AND holder=? AND owner=?",
+            id,
+            to,
+          );
         check(
           write("DELETE FROM follows WHERE src=? AND dst=?", id, to).changes,
         );
@@ -176,7 +180,11 @@ export function social(db, id, b, affected, list) {
           id,
         );
         if (!b.enabled)
-          write("DELETE FROM holds WHERE owner=? AND holder=?", id, to);
+          write(
+            "DELETE FROM holds WHERE expires<9007199254740991 AND owner=? AND holder=?",
+            id,
+            to,
+          );
       }
     }
   }
@@ -195,6 +203,7 @@ export function social(db, id, b, affected, list) {
             : null,
       );
   }
+  let wishlistVisible = allowed;
   const cards = new Map();
   function card(uid) {
     if (cards.has(uid)) return cards.get(uid);
@@ -221,14 +230,15 @@ export function social(db, id, b, affected, list) {
         .length,
       following: following(uid).filter((other) => uid === id || allowed(other))
         .length,
-      wishes: allowed(uid) ? list(uid).items.length : null,
+      wishes: wishlistVisible(uid) ? list(uid).items.length : null,
       relation: relation ? "following" : "none",
       shared: !!edge(uid, id)?.approved,
     };
     cards.set(uid, value);
     return value;
   }
-  function snapshot() {
+  function snapshot(visible = allowed) {
+    wishlistVisible = visible;
     const q = b.search ?? "",
       limit = b.limit ?? 15,
       visit = b.visit || id;
@@ -277,7 +287,10 @@ export function social(db, id, b, affected, list) {
       limit + 1,
     );
     function project(e) {
-      const w = e.wish && list(e.actor).items.find((i) => i.id === e.wish);
+      const w =
+        e.wish &&
+        wishlistVisible(e.actor) &&
+        list(e.actor).items.find((i) => i.id === e.wish);
       return {
         id: e.id,
         actor: card(e.actor),

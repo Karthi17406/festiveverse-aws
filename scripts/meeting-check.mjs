@@ -164,7 +164,7 @@ export async function meetingCheck(a, b, click, room, headers, base) {
       window.signal.readyState === 1 &&
       document
         .querySelector(".call-summary")
-        ?.textContent.includes("connected · 2/6"),
+        ?.textContent.includes("connected · 2/16"),
   );
   console.log("LiveKit signaling socket restored");
   await Promise.all(pages.map(sound));

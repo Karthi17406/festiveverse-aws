@@ -1,0 +1,30 @@
+x-service: &service
+  network_mode: host
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: local
+    options: {max-size: "5m", max-file: "2"}
+services:
+  api:
+    <<: *service
+    build: ./app
+    env_file: [public.env, private/api.env]
+    read_only: true
+    volumes: ["/var/lib/festiveverse:/data"]
+    cap_drop: [ALL]
+  media:
+    <<: *service
+    image: livekit/livekit-server:v1.14.1
+    command: ["--config", "/etc/livekit.yaml"]
+    volumes: ["./private/livekit.yaml:/etc/livekit.yaml:ro"]
+  web:
+    <<: *service
+    image: caddy:2
+    env_file: [public.env]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./dist:/srv:ro
+      - certificates:/data
+volumes:
+  certificates:

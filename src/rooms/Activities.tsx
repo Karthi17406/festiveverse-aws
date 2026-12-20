@@ -1,9 +1,20 @@
+import { LiveSettings } from "../arena/Live";
+import {
+  Gift,
+  Music2,
+  Gamepad2,
+  Award,
+  TreePine,
+  MessageCircle,
+  ChevronRight,
+} from "lucide-react";
 import { InviteButton } from "../clubs/Invites";
 import { useState, useEffect } from "react";
 import type { useRooms } from "./useRooms";
 import { panel } from "../world/player";
 import "./activities.css";
 export type Party = {
+  frost?: import("../arena/model").Frost;
   chat: {
     id?: string;
     sender?: string;
@@ -32,14 +43,14 @@ export type Party = {
   >;
 };
 export type Social = ReturnType<typeof useRooms>;
-const names = [
-  "WonderGift",
-  "Aurora Club",
-  "Frost Arena",
-  "Frost Rewards",
-  "Christmas Experiences",
-  "Room chat",
-];
+const destinations = [
+  ["WonderGift", Gift],
+  ["Aurora Club", Music2],
+  ["Frost Arena", Gamepad2],
+  ["Frost Rewards", Award],
+  ["Christmas Experiences", TreePine],
+  ["Room chat", MessageCircle],
+] as const;
 export function Activities({
   social: s,
   title,
@@ -55,7 +66,7 @@ export function Activities({
   const party = room?.party,
     game = party?.round;
   useEffect(() => {
-    if (title !== "Frost Arena") return;
+    if (title !== "Snowflake Sprint") return;
     const t = setInterval(() => time(Date.now()), 200);
     return () => clearInterval(t);
   }, [title]);
@@ -104,7 +115,7 @@ export function Activities({
       <small>
         {room.name} · {s.status} · {me?.coins ?? 10} SnowCoins
       </small>
-      <InviteButton club={room.code} room />
+      <InviteButton club={room.code} meeting={s} />
       <fieldset disabled={busy}>
         {title === "WonderGift" || title === "Gifts" ? (
           <>
@@ -201,12 +212,13 @@ export function Activities({
                 </p>
               ))}
           </>
-        ) : title === "Frost Arena" ? (
+        ) : title === "Snowflake Sprint" ? (
           <>
             <p>
               Snowflake Sprint · Hit the glowing tile. Every five hits earns a
               coin.
             </p>
+            <LiveSettings s={s} />
             {seconds && game ? (
               <>
                 <strong>{seconds}s left</strong>
@@ -244,6 +256,9 @@ export function Activities({
                   </p>
                 ))}
             <small>Personal best · {me?.best || 0}</small>
+            <button onClick={() => panel("Frost Arena")}>
+              Back to Free play
+            </button>
           </>
         ) : title === "SnowCoins" || title === "Frost Rewards" ? (
           <>
@@ -309,12 +324,14 @@ export function Activities({
 }
 export function Directory() {
   return (
-    <>
-      {names.map((name) => (
+    <nav className="villageNav" aria-label="Activity directory">
+      {destinations.map(([name, Icon]) => (
         <button key={name} onClick={() => panel(name)}>
+          <Icon aria-hidden />
           {name}
+          <ChevronRight aria-hidden />
         </button>
       ))}
-    </>
+    </nav>
   );
 }

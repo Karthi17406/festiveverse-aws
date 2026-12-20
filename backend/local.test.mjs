@@ -290,7 +290,11 @@ test("legacy completion belongs to auth, preserves profile, mail, wishes and hol
   assert.equal(ready.id, id);
   assert.equal(ready.bio, "Original bio");
   assert.equal(ready.needsProfile, false);
-  assert.equal(run("read").mine.items[0].status, "Reserved");
+  assert.equal(run("read").mine.items[0].status, "Available");
+  assert.equal(
+    db.sql.prepare("SELECT holder FROM holds WHERE wish=?").get(item).holder,
+    "friend",
+  );
   assert.equal(run("read").inbox[0].message, "Hi");
   await assert.rejects(auth(complete, token));
   assert.equal(session(token).username, "new_handle");

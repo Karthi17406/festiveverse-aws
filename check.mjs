@@ -16,7 +16,7 @@ try {
     if (m.type() === "error") fail(m.text());
   });
   await fixture(p);
-  await p.goto("http://127.0.0.1:5173");
+  await p.goto(process.env.FV_URL || "http://127.0.0.1:5173");
   await p.waitForSelector(".done", { state: "attached", timeout: 10000 });
   await p.waitForTimeout(3000);
   await p.screenshot({ path: "/tmp/fv.png" });
@@ -88,6 +88,10 @@ try {
         if (!blocked(a, b)) q.push([a, b]);
       }
     }
+    const { sites } = await import("/backend/huntSites.mjs");
+    for (const [sx, sz] of sites.flat())
+      if (!q.some(([x, z]) => x === sx && z === sz))
+        throw Error("Unreachable treasure " + [sx, sz]);
     return places
       .filter((l) => q.some(([x, z]) => Math.hypot(l.x - x, l.z - z) < 8))
       .map((l) => l.name);

@@ -12,7 +12,13 @@ assert(
   storage.ok && (await storage.json()).disposable === true,
   "Use FV_DATABASE=:memory: for browser tests. No accounts created.",
 );
-const browser = await chromium.launch({ channel: "chrome" });
+const mesh = process.env.VITE_MEDIA_PROVIDER === "mesh";
+const browser = await chromium.launch({
+  channel: "chrome",
+  args: mesh
+    ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
+    : [],
+});
 const errors = [];
 const click = (p, name) => p.getByRole("button", { name, exact: true }).click();
 const pass = randomUUID() + "A1!";
@@ -74,6 +80,44 @@ try {
   await a.getByText("Robin in the village").waitFor();
   await click(a, "Close profile");
   await click(a, "Enter Village");
+  if (process.env.FV_HUNT_TEST) {
+    await a.waitForSelector(".huntName", { timeout: 30000 });
+    const site = await a.evaluate(async () => {
+      const { useHunt } = await import("/src/hunt/state.ts");
+      const { usePlayer } = await import("/src/world/player.ts");
+      window.readAvatar = usePlayer.getState;
+      return useHunt.getState().sites.find((s) => s.z === 54 || s.z === 112);
+    });
+    // Follow the centre of the path before turning onto the verge.
+    await a.waitForFunction(() => window.readAvatar().fps > 0, null, {
+      timeout: 30000,
+    });
+    const forward = site.z < 76 ? "w" : "s";
+    await a.keyboard.down(forward);
+    await a.waitForFunction(
+      (z) => Math.abs(window.readAvatar().z - z) < 0.65,
+      site.z,
+      { timeout: 30000 },
+    );
+    await a.keyboard.up(forward);
+    const sideways = site.x > 0 ? "d" : "a";
+    await a.keyboard.down(sideways);
+    await a.waitForSelector(".collectTreasure", { timeout: 5000 });
+    await a.keyboard.up(sideways);
+    await a.keyboard.press("e");
+    await a.getByText(site.name + " discovered! +10 XP").waitFor();
+    await click(a, "Festive Treasure Hunt");
+    await a.getByText("1/5 treasures discovered").waitFor();
+    await a.reload();
+    await click(a, "Continue");
+    await click(a, "Open my profile");
+    await a.getByText("1/5 treasures discovered").waitFor();
+    await a.getByText("10 XP", { exact: true }).waitFor();
+    assert.deepEqual(errors, []);
+    console.log("Walk, collect, journal and profile persistence passed");
+    await browser.close();
+    process.exit(0);
+  }
   await a.getByText("Profile", { exact: true }).click();
   await a.getByText("@robin_winter", { exact: true }).waitFor();
   await click(a, "Resume");
@@ -98,6 +142,56 @@ try {
   await a.getByRole("button", { name: "Admit Holly" }).click();
   await a.getByText(/Holly · Online/).waitFor();
   for (const p of [a, b]) await click(p, "Enter Village");
+  if (process.env.FV_SPRINT_TEST) {
+    await activity(a, "Frost Arena");
+    assert.deepEqual(
+      await a.locator(".iceCards article > strong").allTextContents(),
+      ["Tower Stack", "Dart Challenge", "Frost Racers", "Snowflake Sprint"],
+    );
+    assert.equal(
+      await a.locator(".iceTabs").getByText("Snowflake Sprint").count(),
+      0,
+    );
+    await click(a, "Play Snowflake Sprint");
+    await click(a, "Start 20-second round");
+    await click(a, "Catch snowflake");
+    await a.getByText("Robin · 1 hits").waitFor();
+    await click(a, "Back to Free play");
+    await a.getByRole("button", { name: "Play Snowflake Sprint" }).waitFor();
+    assert.deepEqual(errors, []);
+    console.log("Four cards, sprint scoring and return passed");
+    await browser.close();
+    process.exit(0);
+  }
+  if (process.env.FV_SNOW_TEST) {
+    const players = [a, b];
+    for (const page of players) {
+      await page.waitForSelector(".huntName", { timeout: 30000 });
+      await page.waitForSelector(".snowToss");
+    }
+    await b.keyboard.down("w");
+    await b.waitForTimeout(950);
+    await b.keyboard.up("w");
+    await b.waitForTimeout(600);
+    await a.keyboard.press("f");
+    await Promise.all(
+      players.map((page) => page.waitForSelector(".snowSplat")),
+    );
+    assert(await a.locator(".snowToss").isDisabled());
+    await Promise.all(
+      players.map((page) =>
+        page.waitForSelector(".snowSplat", { state: "detached" }),
+      ),
+    );
+    await click(b, "Throw snowball at Robin");
+    await Promise.all(
+      players.map((page) => page.waitForSelector(".snowSplat")),
+    );
+    assert.deepEqual(errors, []);
+    console.log("Both players saw both throws and cooldown passed");
+    await browser.close();
+    process.exit(0);
+  }
   for (const [p, other] of [
     [a, b],
     [b, a],
@@ -117,6 +211,23 @@ try {
     await p.keyboard.up("w");
   }
   console.log("Independent local logins, link, presence and movement passed");
+  if (mesh) {
+    for (const p of [a, b]) await click(p, "Join call");
+    await click(a, "Holly's Wishlist");
+    await a.getByRole("heading", { name: "Holly's Wishlist" }).waitFor();
+    await click(a, "Close wishlist");
+    assert(
+      await a.evaluate(
+        () =>
+          [...document.querySelectorAll(".feeds video")].length === 2 &&
+          [...document.querySelectorAll(".feeds video")].every(
+            (v) => v.srcObject.active,
+          ),
+      ),
+    );
+    for (const p of [a, b]) await click(p, "Leave call");
+    console.log("Peer call wishlist and active streams passed");
+  }
   await activity(a, "WonderGift");
   await click(a, "Friends");
   await a.getByLabel("Find people").fill("no_matching_profile");
@@ -200,14 +311,15 @@ try {
   await a.getByText("₹799").waitFor();
   await a.getByAltText("Snow globe").waitFor();
 
-  await click(a, "Reserve gift");
-  await b.getByText("☑ Reserved", { exact: true }).waitFor();
-  await click(a, "My Reservations");
-  await a.getByText(/Reserved by you/).waitFor();
-  await click(a, "Cancel reservation");
+  await click(a, "Pick Gift");
+  await b.getByText("On wishlist", { exact: true }).waitFor();
+  assert.equal(await b.getByText(/Reserved/).count(), 0);
+  await click(a, "Picked Gifts");
+  await a.getByText(/Reserved · Picked/).waitFor();
+  await click(a, "Cancel Reservation");
   await a.getByText("You have no active reservations.").waitFor();
   await click(a, "Friends’ Wishes");
-  await click(a, "Reserve gift");
+  await click(a, "Pick Gift");
   await click(a, "Wrap gift");
   await a.getByLabel("Christmas message").fill("For you");
   await click(b, "Resume");
@@ -269,9 +381,11 @@ try {
   await activity(b, "Aurora Club");
   await b.getByText("Robin · Twirl").waitFor();
   await activity(a, "Frost Arena");
+  await click(a, "Play Snowflake Sprint");
   await click(a, "Start 20-second round");
   await click(a, "Catch snowflake");
   await activity(b, "Frost Arena");
+  await click(b, "Play Snowflake Sprint");
   await b.getByText("Robin · 1 hits").waitFor();
   await activity(a, "Christmas Experiences");
   await click(a, "⭐");

@@ -8,6 +8,8 @@ import {
   Activity,
   Bell,
   Bookmark,
+  CheckCircle2,
+  Gift,
   Mail,
 } from "lucide-react";
 import { thumbnail } from "../auth/thumbnail";
@@ -18,7 +20,21 @@ import type { Social } from "./Activities";
 import { panel } from "../world/player";
 
 import "./wonder.css";
+import "./exchange.css";
+export const currencies = [
+  "INR",
+  "USD",
+  "EUR",
+  "GBP",
+  "CAD",
+  "AUD",
+  "SGD",
+  "AED",
+];
 type Details = {
+  currency: string;
+  priority: string;
+  paused: boolean;
   name: string;
   description: string;
   photo: string;
@@ -29,16 +45,43 @@ type Wish = Details & {
   id: string;
   created?: number;
   expires?: number;
-  status: "Available" | "Reserved" | "Yours" | "Delivered";
+  status: "Unavailable" | "Available" | "Reserved" | "Yours" | "Delivered";
 };
 type List = { items: Wish[]; version: number };
+type Picked = {
+  item: string;
+  to: string;
+  name: string;
+  picture: string;
+  at: number | null;
+  event?: string;
+  status: "Reserved" | "Purchased" | "Given";
+  product: Details;
+};
 type Data = {
+  picked: Picked[];
+  visibility: string;
+  santa?: {
+    id: string;
+    currency: string;
+    budget: number;
+    remaining: number;
+    assigned?: string;
+    accepted: string[];
+    drawn: boolean;
+  };
   owner: string;
   code?: string;
   mine: List;
   social: Network;
-  roomMembers: { id: string; name: string }[];
-  lists: (List & { eligible: boolean; name: string; id: string })[];
+  roomMembers: { id: string; name: string; following: boolean }[];
+  lists: (List & {
+    assigned: boolean;
+    picture?: string;
+    eligible: boolean;
+    name: string;
+    id: string;
+  })[];
   inbox: {
     id: string;
     at: number;
@@ -56,7 +99,7 @@ export function useWonder(
   visible: boolean,
   visit?: string,
 ) {
-  const id = guest || import.meta.env.VITE_BACKEND === "aws" ? undefined : s.id,
+  const id = guest ? undefined : s.id,
     code = s.room?.waiting ? undefined : s.room?.code;
   const [snapshot, set] = useState<Data>(),
     [error, fail] = useState(""),
@@ -168,13 +211,19 @@ export function useWonder(
     unread: data?.inbox.filter((g) => !g.read).length || 0,
   };
 }
-function Card({ wish }: { wish: Details }) {
+export function Card({ wish }: { wish: Details }) {
   return (
     <div className="wishCard">
       {wish.photo && <img loading="lazy" src={wish.photo} alt={wish.name} />}
       <div>
         <b>{wish.name}</b>
-        {wish.price && <small>{wish.price}</small>}
+        {wish.price && (
+          <small>
+            {/^[₹$€£]/.test(wish.price) ? "" : wish.currency + " "}
+            {wish.price}
+          </small>
+        )}
+        {wish.priority !== "Normal" && <small>{wish.priority} priority</small>}
         <p>{wish.description}</p>
         {wish.url && (
           <a href={wish.url} target="_blank" rel="noopener noreferrer">
@@ -185,14 +234,23 @@ function Card({ wish }: { wish: Details }) {
     </div>
   );
 }
-const blank = { name: "", description: "", url: "", photo: "", price: "" };
+const blank = {
+  currency: "INR",
+  priority: "Normal",
+  paused: false,
+  name: "",
+  description: "",
+  url: "",
+  photo: "",
+  price: "",
+};
 const sections = {
   "My Wishlist": Heart,
   Friends: Users,
   "Friends’ Wishes": ListChecks,
   Activity,
   Notifications: Bell,
-  "My Reservations": Bookmark,
+  "Picked Gifts": Bookmark,
   Messages: Mail,
 };
 export function Wonder({
@@ -200,17 +258,24 @@ export function Wonder({
   store,
   mail,
   profile = false,
+  initial,
 }: {
   store: ReturnType<typeof useWonder>;
   mail: boolean;
   onClose?: () => void;
   profile?: boolean;
+  initial?: string;
 }) {
   const { data, busy, error, run, id, unread } = store;
   const invites = useInvites((s) => s.items.filter((i) => !i.seen).length);
 
   const [tab, show] = useState(
-      profile ? "Friends" : mail ? "Messages" : "My Wishlist",
+      initial ??
+        (profile && import.meta.env.VITE_BACKEND !== "aws"
+          ? "Friends"
+          : mail
+            ? "Messages"
+            : "My Wishlist"),
     ),
     [draft, edit] = useState<Details & { id?: string; version: number }>(),
     [to, choose] = useState(""),
@@ -268,14 +333,18 @@ export function Wonder({
         return (
           <article key={w.id}>
             <Card wish={w} />
-            <small>
-              {w.status === "Available" ? "☐" : "☑"}{" "}
-              {w.status === "Yours"
-                ? "Reserved by you"
-                : owner && w.status === "Reserved"
-                  ? "Already reserved"
-                  : w.status}
-            </small>
+            {!owner ? (
+              <small>{w.paused ? "Unavailable" : "On wishlist"}</small>
+            ) : (
+              <small>
+                {w.status === "Available" ? "☐" : "☑"}{" "}
+                {w.status === "Yours"
+                  ? "Reserved by you"
+                  : owner && w.status === "Reserved"
+                    ? "Already reserved"
+                    : w.status}
+              </small>
+            )}
             {w.expires && (
               <small>Expires {new Date(w.expires).toLocaleString()}</small>
             )}
@@ -321,7 +390,7 @@ export function Wonder({
                       void run("reserve", fields);
                   }}
                 >
-                  Reserve gift
+                  Pick Gift
                 </button>
               ) : (
                 <p>Follow to reserve.</p>
@@ -444,36 +513,40 @@ export function Wonder({
       )}
       {!data ? (
         error ? null : (
-          <p>
-            {id
-              ? "Loading wishes…"
-              : "Sign in locally to share Christmas wishes."}
-          </p>
+          <p>{id ? "Loading wishes…" : "Sign in to share Christmas wishes."}</p>
         )
       ) : (
         <fieldset disabled={busy || processing}>
-          <nav aria-label="Gifts">
-            {Object.entries(sections).map(([t, Icon]) => {
-              const count =
-                t === "Notifications"
-                  ? data.social.unread + invites
-                  : t === "Messages"
-                    ? unread
-                    : 0;
-              return (
-                <button
-                  key={t}
-                  title={t}
-                  aria-label={t}
-                  aria-pressed={tab === t}
-                  onClick={() => navigate(t)}
-                >
-                  <Icon size={19} aria-hidden />
-                  {!!count && <small>{count}</small>}
-                </button>
-              );
-            })}
-          </nav>
+          {!initial && (
+            <nav aria-label="Gifts">
+              {Object.entries(sections)
+                .filter(
+                  ([t]) =>
+                    import.meta.env.VITE_BACKEND !== "aws" ||
+                    !["Friends", "Activity", "Notifications"].includes(t),
+                )
+                .map(([t, Icon]) => {
+                  const count =
+                    t === "Notifications"
+                      ? data.social.unread + invites
+                      : t === "Messages"
+                        ? unread
+                        : 0;
+                  return (
+                    <button
+                      key={t}
+                      title={t}
+                      aria-label={t}
+                      aria-pressed={tab === t}
+                      onClick={() => navigate(t)}
+                    >
+                      <Icon size={19} aria-hidden />
+                      {!!count && <small>{count}</small>}
+                    </button>
+                  );
+                })}
+            </nav>
+          )}
           <ProfilePanel
             initialProfile={profile}
             tab={tab}
@@ -532,10 +605,41 @@ export function Wonder({
                   </p>
                 )}
                 <label>
+                  Currency
+                  <select
+                    value={draft.currency}
+                    onChange={(e) => change({ currency: e.target.value })}
+                  >
+                    {currencies.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Priority
+                  <select
+                    value={draft.priority}
+                    onChange={(e) => change({ priority: e.target.value })}
+                  >
+                    {["High", "Normal", "Low"].map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={draft.paused}
+                    onChange={(e) => change({ paused: e.target.checked })}
+                  />{" "}
+                  Pause gift picking
+                </label>
+                <label>
                   Price (optional)
                   <input
                     maxLength={24}
-                    placeholder="₹799"
+                    inputMode="decimal"
+                    placeholder="799.00"
                     value={draft.price}
                     onChange={(e) => change({ price: e.target.value })}
                   />
@@ -572,6 +676,9 @@ export function Wonder({
                         description: draft.description.trim(),
                         photo: draft.photo,
                         price: draft.price,
+                        currency: draft.currency,
+                        priority: draft.priority,
+                        paused: draft.paused,
                         url: link || undefined,
                         item: draft.id,
                         version: draft.version,
@@ -597,56 +704,85 @@ export function Wonder({
                 >
                   ＋ Add gift
                 </button>
+                <label>
+                  Wishlist visibility
+                  <select
+                    value={data.visibility}
+                    onChange={(e) =>
+                      run("visibility", { visibility: e.target.value })
+                    }
+                  >
+                    <option value="Profile">Use profile privacy</option>
+                    {[
+                      "Private",
+                      "Followers",
+                      "Celebration Room Participants",
+                      "Public",
+                    ].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                </label>
                 <p>
-                  {data.social.self.private
-                    ? "Private · Share wishes from My profile → Followers."
-                    : "Public wishlist · Manage privacy in Friends → My profile."}
+                  {data.visibility === "Profile"
+                    ? data.social.self.private
+                      ? "Shared with approved followers."
+                      : "Public wishlist."
+                    : "Only your selected audience can browse."}{" "}
+                  Accepting Secret Santa also grants your assigned giver access.
                 </p>
                 {checklist(data.mine)}
               </>
             ))}
-          {(tab === "Friends’ Wishes" || tab === "My Reservations") &&
+          {tab === "Picked Gifts" && <PickedGifts store={store} />}
+          {tab === "Friends’ Wishes" &&
             (parcel && wish?.status === "Yours" ? (
               composer
             ) : (
               <>
-                {tab === "Friends’ Wishes" && (
-                  <>
-                    {person && (
-                      <button onClick={() => focusPerson("")}>
-                        All friends
-                      </button>
-                    )}
-                    <select
-                      aria-label="Wishlist filter"
-                      value={filter}
-                      onChange={(e) => filterBy(e.target.value)}
+                {import.meta.env.VITE_BACKEND === "aws" &&
+                  data.roomMembers.map((m) => (
+                    <button
+                      key={m.id}
+                      onClick={() =>
+                        run(m.following ? "unfollow" : "follow", { to: m.id })
+                      }
                     >
-                      {[
-                        "All wishes",
-                        "Available",
-                        "Reserved",
-                        "Recently added",
-                      ].map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                  </>
-                )}
+                      {m.following ? "Unfollow " : "Follow "}
+                      {m.name}
+                    </button>
+                  ))}
+                <>
+                  {person && (
+                    <button onClick={() => focusPerson("")}>All friends</button>
+                  )}
+                  <select
+                    aria-label="Wishlist filter"
+                    value={filter}
+                    onChange={(e) => filterBy(e.target.value)}
+                  >
+                    {[
+                      "All wishes",
+                      "Available",
+                      "Reserved",
+                      "Recently added",
+                    ].map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </>
                 {(() => {
-                  const reservations = tab === "My Reservations";
                   const lists = data.lists
+                    .filter((f) => !f.assigned || f.eligible)
                     .filter((f) => !person || person === f.id)
                     .map((f) => ({
                       ...f,
                       items: f.items.filter((w) =>
-                        reservations
-                          ? w.status === "Yours"
-                          : filter === "Reserved"
-                            ? ["Reserved", "Yours"].includes(w.status)
-                            : filter === "Recently added"
-                              ? (w.created || 0) > Date.now() - 604800000
-                              : filter === "All wishes" || w.status === filter,
+                        filter === "Reserved"
+                          ? ["Reserved", "Yours"].includes(w.status)
+                          : filter === "Recently added"
+                            ? (w.created || 0) > Date.now() - 604800000
+                            : filter === "All wishes" || w.status === filter,
                       ),
                     }))
                     .filter((f) => f.items.length);
@@ -658,11 +794,7 @@ export function Wonder({
                       </section>
                     ))
                   ) : (
-                    <p>
-                      {reservations
-                        ? "You have no active reservations."
-                        : "No matching wishes. Discover people in Friends."}
-                    </p>
+                    <p>No matching wishes. Discover people in Friends.</p>
                   );
                 })()}
               </>
@@ -710,6 +842,95 @@ export function Wonder({
           )}
         </fieldset>
       )}
+    </div>
+  );
+}
+
+export function PickedGifts({
+  store,
+}: {
+  store: ReturnType<typeof useWonder>;
+}) {
+  const { data, busy, run } = store;
+  const [reveals, identify] = useState<Record<string, boolean>>({});
+  return (
+    <div className="pickedList">
+      {!data?.picked.length && <p>You have no active reservations.</p>}
+      {data?.picked.map((g) => {
+        const fields = { to: g.to, item: g.item };
+        return (
+          <article key={g.item}>
+            <div className="recipientLine">
+              {g.picture ? (
+                <img src={g.picture} alt={g.name + " profile picture"} />
+              ) : (
+                <Gift size={18} />
+              )}
+              <b>For {g.name}</b>
+              {g.event && <small>Secret Santa</small>}
+            </div>
+            <Card wish={g.product} />
+            <small>
+              {g.status}
+              {g.at ? " · Picked " + new Date(g.at).toLocaleDateString() : ""}
+            </small>
+            {g.status === "Given" ? (
+              <p className="givenMessage">
+                <CheckCircle2 size={18} /> Marked as given by you
+              </p>
+            ) : (
+              <>
+                {g.status === "Reserved" && (
+                  <button
+                    disabled={busy}
+                    onClick={() => run("purchase", fields)}
+                  >
+                    Mark as Purchased
+                  </button>
+                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!reveals[g.item]}
+                    onChange={(e) =>
+                      identify({ ...reveals, [g.item]: e.target.checked })
+                    }
+                  />{" "}
+                  Send a sealed note revealing my name when opened
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={false}
+                    disabled={busy}
+                    onChange={() => {
+                      if (
+                        confirm(
+                          "Mark this gift as given? This records your report and cannot be undone.",
+                        )
+                      )
+                        void run("given", {
+                          ...fields,
+                          reveal: !!reveals[g.item],
+                        });
+                    }}
+                  />{" "}
+                  Mark as Given
+                </label>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm("Release this gift for someone else to pick?"))
+                      void run("cancel", fields);
+                  }}
+                >
+                  Cancel Reservation
+                </button>
+              </>
+            )}
+          </article>
+        );
+      })}
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { create } from "zustand";
-import { post } from "../rooms/useRooms";
+import { RoomLink } from "../rooms/RoomLink";
+import { post, type useRooms } from "../rooms/useRooms";
 import { Search, X } from "lucide-react";
 import "./invites.css";
 export const party = (action: string, body: object = {}) =>
@@ -339,17 +340,19 @@ type Management = {
   token: string;
 };
 export function InviteButton({
+  icon,
   club,
-  room = false,
+  meeting,
 }: {
+  icon?: React.ReactNode;
   club: string;
-  room?: boolean;
+  meeting?: ReturnType<typeof useRooms>;
 }) {
   const [show, set] = useState(false);
   if (import.meta.env.VITE_BACKEND === "aws") return null;
   return (
     <>
-      <button onClick={() => set(true)}>Invite Friends</button>
+      <button onClick={() => set(true)}>{icon}Invite Friends</button>
       {show &&
         createPortal(
           <div
@@ -374,7 +377,8 @@ export function InviteButton({
                   <X />
                 </button>
               </div>
-              <Picker club={club} room={room} />
+              {meeting?.room && <RoomLink state={meeting} compact />}
+              <Picker club={club} room={!!meeting} linkAbove={!!meeting} />
             </section>
           </div>,
           document.body,
@@ -383,6 +387,7 @@ export function InviteButton({
   );
 }
 export function Picker({
+  linkAbove = false,
   club,
   room = false,
   source,
@@ -390,6 +395,7 @@ export function Picker({
 }: {
   club: string;
   room?: boolean;
+  linkAbove?: boolean;
   source?: string;
   people?: { id: string }[];
 }) {
@@ -622,29 +628,31 @@ export function Picker({
           ) : (
             <p>Only the host can send invitations.</p>
           )}
-          {data.token && (kind !== "party" || data.live) && (
-            <div className="ivLine">
-              <button
-                onClick={() =>
-                  navigator.clipboard.writeText(url).then(
-                    () => say("Copied"),
-                    () => say(url),
-                  )
-                }
-              >
-                Copy link
-              </button>
-              <button
-                onClick={() =>
-                  navigator.share
-                    ? navigator.share({ url }).catch(() => {})
-                    : say(url)
-                }
-              >
-                Share link
-              </button>
-            </div>
-          )}
+          {(!linkAbove || kind === "party") &&
+            data.token &&
+            (kind !== "party" || data.live) && (
+              <div className="ivLine">
+                <button
+                  onClick={() =>
+                    navigator.clipboard.writeText(url).then(
+                      () => say("Copied"),
+                      () => say(url),
+                    )
+                  }
+                >
+                  Copy link
+                </button>
+                <button
+                  onClick={() =>
+                    navigator.share
+                      ? navigator.share({ url }).catch(() => {})
+                      : say(url)
+                  }
+                >
+                  Share link
+                </button>
+              </div>
+            )}
           <details>
             <summary>Invitations · {data.rows.length}</summary>
             {data.rows.map((i) => (

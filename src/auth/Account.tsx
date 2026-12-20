@@ -1,7 +1,9 @@
 import { ProfileFields } from "./ProfileFields";
 import { useState } from "react";
 import * as auth from "./service";
-const local = import.meta.env.VITE_BACKEND !== "aws";
+const local =
+  import.meta.env.VITE_BACKEND !== "aws" &&
+  import.meta.env.VITE_BACKEND !== "hosted";
 const titles = {
   login: "Sign in",
   register: "Create account",
@@ -150,7 +152,7 @@ export function Account({
               />
             </label>
           )}
-          {local && mode === "register" && (
+          {import.meta.env.VITE_BACKEND !== "aws" && mode === "register" && (
             <ProfileFields processing={process} />
           )}
           <label>

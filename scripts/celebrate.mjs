@@ -1,3 +1,4 @@
+import { ROOM_CAPACITY } from "../backend/capacity.mjs";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from "node:fs";
@@ -25,7 +26,7 @@ writeFileSync(
       tcp_port: port + 1,
       udp_port: port + 2,
     },
-    room: { auto_create: false, max_participants: 6 },
+    room: { auto_create: false, max_participants: ROOM_CAPACITY },
     keys: { [key]: secret },
   }),
   { mode: 0o600 },
@@ -72,6 +73,7 @@ try {
   });
   if (testing) process.env.FV_DATABASE = ":memory:";
   server = await createServer({
+    ...(testing ? { cacheDir: "node_modules/.vite-celebration-tests" } : {}),
     server: {
       host: "127.0.0.1",
       port: testing ? 5290 : dev ? 5173 : 5190,

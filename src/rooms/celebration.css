@@ -254,3 +254,141 @@
     min-height: 0;
   }
 }
+
+.ready-layout:has(.gathering) {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 38%);
+}
+.roster:has(.gathering) {
+  padding: 20px;
+  background: #05132f48;
+  border: 1px solid #d4ecff21;
+}
+.celebration .gathering {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.gathering h3 {
+  margin: 0;
+  font-size: 21px;
+}
+.gatherStatus {
+  margin: 4px 0 16px;
+  color: #bfd7eb;
+}
+.gatherActions,
+.gatherExit,
+.gathering > .invite-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.gathering :is(.gatherActions, .gatherExit, .invite-tools) > button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+  min-height: 34px;
+  padding: 6px 3px;
+  font-size: 13px;
+  border-radius: 10px;
+  color: #d8e6f5;
+  background: transparent;
+  border: 1px solid transparent;
+}
+.gathering .gatherActions > button {
+  min-height: 42px;
+  background: #b5daff0d;
+  border-color: #d4ecff2b;
+  color: #fff3d8;
+}
+.gatherActions button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.gathering :is(.gatherActions, .invite-tools) > button svg {
+  width: 16px;
+  height: 16px;
+  color: #ffda94;
+  flex-shrink: 0;
+}
+.gathering :is(.gatherActions, .gatherExit, .invite-tools) > button:hover {
+  background: #b5daff20;
+  border-color: #d4ecff55;
+}
+.gatherPeople {
+  max-height: 132px;
+  overflow-y: auto;
+  border-block: 1px solid #d4ecff21;
+  margin: 12px 0 16px;
+  padding: 6px 0;
+}
+.gatherPeople p {
+  margin: 4px 0;
+}
+.gatherCode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  column-gap: 8px;
+}
+.gatherCode > p {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+  margin: 4px 0;
+}
+.gatherCode > small {
+  grid-column: 1;
+}
+.gatherCode > code {
+  grid-column: 1;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+:is(.gathering, .meetingPeople) .gatherCode > button {
+  grid-column: 2;
+  grid-row: 1/3;
+  padding: 6px 8px;
+  margin: 0;
+  font-size: 12px;
+  min-height: 36px;
+  border-radius: 10px;
+}
+.gatherCode small {
+  font-size: 12px;
+}
+.gatherCode code {
+  letter-spacing: 0;
+  font-size: 12px;
+  margin: 6px 0;
+}
+.gatherExit {
+  border-top: 1px solid #d4ecff21;
+  padding-top: 10px;
+  margin-top: 14px;
+}
+.gatherExit button:first-child {
+  color: #ffbdb8;
+}
+@media (max-width: 730px) {
+  .ready-layout:has(.gathering) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roster:has(.gathering) {
+    padding: 14px 10px;
+  }
+  .gathering :is(.gatherExit, .invite-tools) > button {
+    min-height: 40px;
+  }
+}
+.gatherCode {
+  container-type: inline-size;
+}
+@container (max-width: 280px) {
+  .gatherCode > code {
+    grid-column: 1 / -1;
+  }
+  :is(.gathering, .meetingPeople) .gatherCode > button {
+    grid-row: 1;
+  }
+}

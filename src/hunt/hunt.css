@@ -1,0 +1,218 @@
+.hud .treasureJournal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  text-align: left;
+  overflow-wrap: normal;
+  color: #f2f7ff;
+  font:
+    600 13px/1.45 Manrope,
+    sans-serif;
+}
+.hud .compactJournal {
+  margin: 12px 0;
+  padding: clamp(10px, 3vw, 16px);
+  background: linear-gradient(130deg, #193856, #12233b);
+  border: 1px solid #a3c9ec40;
+  border-radius: 16px;
+}
+.hud .treasureJournal .huntSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.huntTitle,
+.huntClock,
+.huntTotal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.huntTitle {
+  color: #ffdc93;
+  font-size: 15px;
+  font-weight: 800;
+}
+.huntTotal {
+  border-radius: 20px;
+  padding: 4px 10px;
+  background: #ffe1a0;
+  color: #312411;
+  font-weight: 800;
+}
+.huntNote,
+.huntClock {
+  color: #bed1e5;
+  font-size: 12px;
+}
+.huntClock {
+  font-variant-numeric: tabular-nums;
+  color: #9fe6da;
+}
+.hud .treasureJournal .huntStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  color: #ccdaeb;
+  font-size: 12px;
+}
+.huntStats span {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #ffffff0c;
+}
+.huntStats em {
+  display: block;
+  color: white;
+  font:
+    800 17px/1.3 Manrope,
+    sans-serif;
+}
+.huntDaily {
+  padding-top: 10px;
+  border-top: 1px solid #ffffff22;
+}
+.treasureJournal progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff22;
+  accent-color: #ffcf71;
+}
+.treasureJournal progress::-webkit-progress-bar {
+  background: transparent;
+}
+.treasureJournal progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #ffb148, #ffe195);
+}
+.treasureJournal li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.treasureJournal small {
+  display: block;
+  opacity: 0.85;
+  font-size: 12px;
+}
+.treasureJournal svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.treasureJournal ol {
+  padding: 0;
+  list-style: none;
+  margin: 10px 0;
+}
+.treasureJournal li {
+  padding: 8px 0;
+  border-top: 1px solid #9fc4d734;
+}
+.treasureJournal li > svg:first-child {
+  opacity: 0.55;
+}
+.treasureJournal li.found > svg:first-child {
+  opacity: 1;
+  color: #ebb248;
+  fill: #eeb5534a;
+}
+.treasureJournal .found svg:last-child {
+  color: #38ba90;
+  margin-left: auto;
+}
+.treasureJournal.compactJournal ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.compactJournal li {
+  position: relative;
+  justify-content: center;
+  border: 1px dashed #98b8d559;
+  background: #081c303d;
+  border-radius: 10px;
+  color: #d2e7ff;
+}
+.compactJournal li.found {
+  border: 1px solid #ffdc9377;
+  background: #ffd78015;
+}
+.compactJournal .found svg:last-child {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  background: #12233b;
+  border-radius: 50%;
+}
+.collectTreasure b {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .collectTreasure span {
+    display: none;
+  }
+  .collectTreasure b {
+    display: inline;
+  }
+}
+.inside .hud .collectTreasure {
+  white-space: nowrap;
+  z-index: 5;
+  background: #162c44ed;
+  color: #ffe2a4;
+  border: 1px solid #ffcf75;
+}
+.foundToast {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  translate: -50%;
+  padding: 12px 20px;
+  border-radius: 18px;
+  background: #10253ce8;
+  color: #ffdf9c;
+  box-shadow: 0 10px 38px #06142760;
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+  animation: treasureRise 0.4s ease-out;
+}
+.allFound {
+  font-size: 18px;
+  border: 1px solid #ffdf9c;
+  box-shadow: 0 0 45px #ffce6480;
+}
+@keyframes treasureRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.huntName,
+.huntXP {
+  white-space: nowrap;
+  pointer-events: none;
+  font: 600 12px system-ui;
+  color: #fff1c7;
+  padding: 5px 10px;
+  border-radius: 13px;
+  background: #0a2139cc;
+}
+.huntXP {
+  animation: floatXP 1.6s ease-out forwards;
+  font-size: 19px;
+  background: #13233d;
+}
+@keyframes floatXP {
+  to {
+    opacity: 0;
+    transform: translateY(-90px);
+  }
+}

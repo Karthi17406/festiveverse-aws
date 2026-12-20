@@ -1,7 +1,18 @@
+import { ROOM_CAPACITY } from "../../backend/capacity.mjs";
 import { GalleryButton } from "../photos/Memories";
+import { RoomLink } from "./RoomLink";
 import { InviteButton } from "../clubs/Invites";
 import { useState, useEffect } from "react";
-import { Gift, KeyRound, Copy } from "lucide-react";
+import {
+  Gift,
+  KeyRound,
+  Music2,
+  Images,
+  UserPlus,
+  Lock,
+  LockOpen,
+  MicOff,
+} from "lucide-react";
 import { enabled, type useRooms } from "./useRooms";
 function invitation(text: string) {
   const value =
@@ -39,15 +50,16 @@ export function Requests({ state: s }: { state: ReturnType<typeof useRooms> }) {
 }
 export function Rooms({
   state,
+  signOut,
 }: {
+  signOut?: () => void;
   state: ReturnType<typeof useRooms> & { viewProfile?: (id: string) => void };
 }) {
   const { room, request, status, error, busy } = state;
   const [name, setName] = useState("Christmas gathering"),
     [code, setCode] = useState(() =>
       /^#invite=/i.test(location.hash) ? invitation(location.hash) : "",
-    ),
-    [notice, setNotice] = useState("");
+    );
   const valid = /^(?:[A-F0-9]{24}|[A-F0-9]{48})$/.test(code);
   useEffect(() => {
     const update = () => {
@@ -57,7 +69,10 @@ export function Rooms({
     return () => window.removeEventListener("hashchange", update);
   }, []);
   return (
-    <fieldset disabled={busy}>
+    <fieldset
+      disabled={busy}
+      className={room && !room.waiting ? "gathering" : undefined}
+    >
       {room?.waiting ? (
         <>
           <h3>{room.name}</h3>
@@ -72,117 +87,85 @@ export function Rooms({
       ) : room ? (
         <>
           <h3>{room.name}</h3>
-          {room.aurora && import.meta.env.VITE_BACKEND !== "aws" && (
-            <button className="auroraEntry" onClick={state.enterAurora}>
-              Enter Aurora Club
-            </button>
-          )}
-          {room.aurora &&
-            state.id &&
-            import.meta.env.VITE_BACKEND !== "aws" && (
-              <GalleryButton
-                club={room.aurora}
-                id={state.id}
-                host={room.host === state.id}
-              />
+          <div className="gatherStatus">
+            {status} · {room.members.length}/{ROOM_CAPACITY}
+          </div>
+          <div className="gatherActions">
+            {room.aurora && import.meta.env.VITE_BACKEND !== "aws" && (
+              <button
+                aria-label="Enter Aurora Club"
+                onClick={state.enterAurora}
+              >
+                <Music2 /> Aurora Club
+              </button>
             )}
-          <InviteButton club={room.code} room />
+            {room.aurora &&
+              state.id &&
+              import.meta.env.VITE_BACKEND !== "aws" && (
+                <GalleryButton
+                  icon={<Images />}
+                  club={room.aurora}
+                  id={state.id}
+                  host={room.host === state.id}
+                />
+              )}
+            <InviteButton
+              icon={<UserPlus />}
+              club={room.code}
+              meeting={state}
+            />
+          </div>
           <Requests state={state} />
           {room.host === state.id && (
             <div className="invite-tools">
               <button onClick={() => request(room.locked ? "unlock" : "lock")}>
+                {room.locked ? <LockOpen /> : <Lock />}{" "}
                 {room.locked ? "Unlock room" : "Lock room"}
               </button>
-              <button onClick={() => request("muteAll")}>Mute all</button>
-            </div>
-          )}
-          <p>
-            {status} · {room.members.length}/6
-          </p>
-          {room.members.map((m) => (
-            <p key={m.id}>
-              {m.hand ? "✋ " : ""}
-              {state.viewProfile ? (
-                <button
-                  className="memberProfile"
-                  onClick={() => state.viewProfile?.(m.id)}
-                >
-                  {m.name}
-                </button>
-              ) : (
-                m.name
-              )}
-              {m.id === room.host ? " · Host" : ""} ·{" "}
-              {status === "Connected" && m.online ? "Online" : "Away"}
-              {room.host === state.id && m.id !== state.id && (
-                <button
-                  aria-label={"Remove " + m.name}
-                  onClick={() => request("remove", m.id)}
-                >
-                  Remove
-                </button>
-              )}
-            </p>
-          ))}
-          {room.invitation && room.invitation.until > Date.now() / 1000 ? (
-            <>
-              <small>
-                Room code · expires{" "}
-                {new Date(room.invitation.until * 1000).toLocaleTimeString()}
-              </small>
-              <code>{room.invitation.code}</code>
-              <button
-                onClick={async () => {
-                  const link =
-                    location.origin +
-                    location.pathname +
-                    "#invite=" +
-                    room.invitation!.token;
-                  try {
-                    await navigator.clipboard.writeText(link);
-                    setNotice("Invitation copied");
-                  } catch {
-                    setNotice(link);
-                  }
-                }}
-              >
-                <Copy />
-                Copy invitation link
-              </button>
-              <p role="status">{notice}</p>
-            </>
-          ) : (
-            <small>Invitation inactive</small>
-          )}
-          {room.host === state.id && (
-            <div className="invite-tools">
-              {room.invitation && (
-                <button
-                  onClick={() => {
-                    setNotice("");
-                    request("revoke");
-                  }}
-                >
-                  Revoke invite
-                </button>
-              )}
-              <button
-                onClick={() => {
-                  setNotice("");
-                  request("renew");
-                }}
-              >
-                New invitation
+              <button onClick={() => request("muteAll")}>
+                <MicOff />
+                Mute all
               </button>
             </div>
           )}
-          <button onClick={() => request("leave")}>Leave room</button>
+          <div className="gatherPeople">
+            {room.members.map((m) => (
+              <p key={m.id}>
+                {m.hand ? "✋ " : ""}
+                {state.viewProfile ? (
+                  <button
+                    className="memberProfile"
+                    onClick={() => state.viewProfile?.(m.id)}
+                  >
+                    {m.name}
+                  </button>
+                ) : (
+                  m.name
+                )}
+                {m.id === room.host ? " · Host" : ""} ·{" "}
+                {status === "Connected" && m.online ? "Online" : "Away"}
+                {room.host === state.id && m.id !== state.id && (
+                  <button
+                    aria-label={"Remove " + m.name}
+                    onClick={() => request("remove", m.id)}
+                  >
+                    Remove
+                  </button>
+                )}
+              </p>
+            ))}
+          </div>
+          <RoomLink state={state} />
+          <div className="gatherExit">
+            <button onClick={() => request("leave")}>Leave room</button>
+            {signOut && <button onClick={signOut}>Sign out</button>}
+          </div>
         </>
       ) : (
         <>
           <p>
             {enabled
-              ? "Invite up to five friends"
+              ? `Invite up to ${ROOM_CAPACITY - 1} friends`
               : "Private rooms · Awaiting AWS setup"}
           </p>
           {enabled && (

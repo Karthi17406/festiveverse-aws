@@ -5,7 +5,7 @@ export default defineConfig(({ mode }) => {
   if (env.FV_DATABASE) process.env.FV_DATABASE = env.FV_DATABASE;
   return {
     plugins:
-      env.VITE_BACKEND === "aws"
+      ["aws", "hosted"].includes(env.VITE_BACKEND)
         ? []
         : [
             {

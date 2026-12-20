@@ -1,3 +1,8 @@
+import { SnowButton } from "./world/Snowballs";
+import { HuntCard, HuntPrompt } from "./hunt/Hunt";
+import { Gem } from "lucide-react";
+import { GiftExchange } from "./rooms/GiftExchange";
+import { Arena } from "./arena/Arena";
 import { useInvites } from "./clubs/Invites";
 import { openClubs } from "./clubs/Clubs";
 import { Wonder, useWonder } from "./rooms/Wonder";
@@ -5,8 +10,15 @@ import { Activities, Directory, type Social } from "./rooms/Activities";
 import { levels, volume } from "./world/audio";
 import { places, districts, trailRadius } from "./world/layout";
 import { panel as set, interact } from "./world/player";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
+  Users,
+  Music2,
+  Gamepad2,
+  UserRound,
+  Gift,
+  DoorOpen,
+  LogOut,
   BookOpen,
   Camera,
   LayoutGrid,
@@ -130,8 +142,7 @@ export function Hud({
   const mix = levels();
   const { panel, near, fps, quality } = usePlayer();
   const wonderVisible =
-    (panel === "WonderGift" || panel === "Gifts" || panel === "My profile") &&
-    import.meta.env.VITE_BACKEND !== "aws";
+    panel === "WonderGift" || panel === "Gifts" || panel === "My profile";
   const store = useWonder(
     social,
     guest,
@@ -139,6 +150,8 @@ export function Hud({
     panel === "My profile" ? social.id : undefined,
   );
   const [photo, hide] = useState(false);
+  const [giftTarget, selectGift] = useState("");
+  useEffect(() => selectGift(""), [panel, social.room?.code]);
   if (photo)
     return (
       <button
@@ -151,6 +164,8 @@ export function Hud({
     );
   return (
     <div className="hud">
+      <HuntPrompt />
+      {!panel && !guest && social.room && <SnowButton social={social} />}
       <button
         className="guide"
         aria-label="Village guide"
@@ -188,6 +203,13 @@ export function Hud({
           {social.room
             ? (social.room.party?.players[social.id!]?.coins ?? 10)
             : 0}
+        </button>
+        <button
+          aria-label="Festive Treasure Hunt"
+          title="Festive Treasure Hunt"
+          onClick={() => set("Festive Treasure Hunt")}
+        >
+          <Gem />
         </button>
         {!guest && profile?.username && (
           <button
@@ -235,117 +257,170 @@ export function Hud({
             : "Christmas mail"}
         </button>
       )}
-      {panel && (
-        <div
-          className={wonderVisible ? "panel boutique" : "panel"}
-          role="dialog"
-          aria-label={panel}
-        >
-          {!wonderVisible && <h2>{panel}</h2>}
-          {wonderVisible ? (
-            <Wonder
-              onClose={() => set("")}
-              key={panel + store.id + store.code}
-              store={store}
-              profile={panel === "My profile"}
-              mail={panel === "Gifts"}
-            />
-          ) : panel === "FestiveVerse" ? (
-            <>
-              {store.id && import.meta.env.VITE_BACKEND !== "aws" && (
-                <button onClick={() => openClubs()}>My Clubs</button>
-              )}
-              {social.room?.aurora &&
-                import.meta.env.VITE_BACKEND !== "aws" && (
-                  <button
-                    className="auroraEntry"
-                    onClick={() => {
-                      set("");
-                      social.enterAurora();
-                    }}
-                  >
-                    Enter Aurora Club
+      {panel === "Frost Arena" && social.room && !guest ? (
+        <Arena key={social.room.code} s={social} />
+      ) : (
+        panel && (
+          <div
+            className={wonderVisible ? "panel boutique" : "panel"}
+            role="dialog"
+            aria-label={panel}
+          >
+            {!wonderVisible && <h2>{panel}</h2>}
+            {wonderVisible ? (
+              <>
+                {social.room &&
+                  !social.room.waiting &&
+                  panel === "WonderGift" && (
+                    <GiftExchange
+                      s={social}
+                      target={giftTarget}
+                      select={selectGift}
+                    />
+                  )}
+                <Wonder
+                  onClose={() => set("")}
+                  key={panel + store.id + store.code}
+                  store={store}
+                  profile={panel === "My profile"}
+                  mail={panel === "Gifts"}
+                />
+              </>
+            ) : panel === "Festive Treasure Hunt" ? (
+              <HuntCard />
+            ) : panel === "FestiveVerse" ? (
+              <nav className="villageNav" aria-label="Village menu">
+                <button onClick={() => set("Festive Treasure Hunt")}>
+                  <Gem />
+                  Festive Treasure Hunt
+                  <ChevronRight />
+                </button>
+                {store.id && import.meta.env.VITE_BACKEND !== "aws" && (
+                  <button onClick={() => openClubs()}>
+                    <Users aria-hidden />
+                    My Clubs
+                    <ChevronRight aria-hidden />
                   </button>
                 )}
-              {social.room && (
-                <button onClick={() => set("Activities")}>Activities</button>
-              )}
-              {store.id && (
-                <button onClick={() => set("My profile")}>My profile</button>
-              )}
-              <button onClick={() => set("Settings")}>Settings</button>
-              {store.id && (
-                <button onClick={() => set("WonderGift")}>My wishlist</button>
-              )}
-              <button onClick={lobby}>
-                {guest ? "Leave guest mode" : "Celebration lobby"}
-              </button>
-              <button onClick={exit}>Back to title</button>
-            </>
-          ) : panel === "Settings" ? (
-            <>
-              {(["music", "nature"] as const).map((key) => (
-                <label
-                  key={key}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    marginBottom: 10,
-                  }}
-                >
-                  {key === "nature" ? "Wind & water" : "Music"}
-                  <input
-                    aria-label={
-                      key === "nature"
-                        ? "Wind and water volume"
-                        : "Music volume"
-                    }
-                    type="range"
-                    min="0"
-                    max="1"
-                    step=".01"
-                    value={mix[key]}
-                    onChange={(e) => volume(key, Number(e.target.value))}
-                  />
-                </label>
-              ))}
-              <p>Graphics · {fps || "…"} FPS</p>
-              {["Low", "Medium", "High", "Ultra"].map((q, i) => (
-                <button
-                  key={i}
-                  aria-pressed={i === quality}
-                  onClick={() => usePlayer.setState({ quality: i })}
-                >
-                  {q}
+                {social.room?.aurora &&
+                  import.meta.env.VITE_BACKEND !== "aws" && (
+                    <button
+                      className="auroraEntry"
+                      onClick={() => {
+                        set("");
+                        social.enterAurora();
+                      }}
+                    >
+                      <Music2 aria-hidden /> Enter Aurora Club{" "}
+                      <ChevronRight aria-hidden />
+                    </button>
+                  )}
+                {social.room && (
+                  <button onClick={() => set("Activities")}>
+                    <Gamepad2 aria-hidden />
+                    Activities
+                    <ChevronRight aria-hidden />
+                  </button>
+                )}
+                {store.id && (
+                  <button onClick={() => set("My profile")}>
+                    <UserRound aria-hidden />
+                    My profile
+                    <ChevronRight aria-hidden />
+                  </button>
+                )}
+                <button onClick={() => set("Settings")}>
+                  <Settings aria-hidden />
+                  Settings
+                  <ChevronRight aria-hidden />
                 </button>
-              ))}
-            </>
-          ) : panel === "Village guide" ? (
-            <>
+                {store.id && (
+                  <button onClick={() => set("WonderGift")}>
+                    <Gift aria-hidden />
+                    My wishlist
+                    <ChevronRight aria-hidden />
+                  </button>
+                )}
+                <button onClick={lobby}>
+                  <DoorOpen aria-hidden />
+                  {guest ? "Leave guest mode" : "Celebration lobby"}
+                  <ChevronRight aria-hidden />
+                </button>
+                <button onClick={exit}>
+                  <LogOut aria-hidden />
+                  Back to title
+                  <ChevronRight aria-hidden />
+                </button>
+              </nav>
+            ) : panel === "Settings" ? (
+              <>
+                {(["music", "nature"] as const).map((key) => (
+                  <label
+                    key={key}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: 10,
+                    }}
+                  >
+                    {key === "nature" ? "Wind & water" : "Music"}
+                    <input
+                      aria-label={
+                        key === "nature"
+                          ? "Wind and water volume"
+                          : "Music volume"
+                      }
+                      type="range"
+                      min="0"
+                      max="1"
+                      step=".01"
+                      value={mix[key]}
+                      onChange={(e) => volume(key, Number(e.target.value))}
+                    />
+                  </label>
+                ))}
+                <p>Graphics · {fps || "…"} FPS</p>
+                {["Low", "Medium", "High", "Ultra"].map((q, i) => (
+                  <button
+                    key={i}
+                    aria-pressed={i === quality}
+                    onClick={() => usePlayer.setState({ quality: i })}
+                  >
+                    {q}
+                  </button>
+                ))}
+              </>
+            ) : panel === "Village guide" ? (
+              <>
+                <p>
+                  WASD or arrows to walk · Shift to run · Space to jump · E to
+                  interact. Drag to look around and scroll to zoom.
+                </p>
+                {places.map((l, i) => (
+                  <div key={i} style={{ color: l.color }}>
+                    {i + 1} · {l.name}
+                  </div>
+                ))}
+              </>
+            ) : panel === "Activities" ? (
+              <Directory />
+            ) : social.room ? (
+              <Activities key={panel} title={panel} social={social} />
+            ) : (
               <p>
-                WASD or arrows to walk · Shift to run · Space to jump · E to
-                interact. Drag to look around and scroll to zoom.
+                {guest
+                  ? "Guest exploration · Sign in for activities."
+                  : "Create or join a room in the celebration lobby to play with friends."}
               </p>
-              {places.map((l, i) => (
-                <div key={i} style={{ color: l.color }}>
-                  {i + 1} · {l.name}
-                </div>
-              ))}
-            </>
-          ) : panel === "Activities" ? (
-            <Directory />
-          ) : social.room ? (
-            <Activities key={panel} title={panel} social={social} />
-          ) : (
-            <p>
-              {guest
-                ? "Guest exploration · Sign in for activities."
-                : "Create or join a room in the celebration lobby to play with friends."}
-            </p>
-          )}
-          {!wonderVisible && <button onClick={() => set("")}>Resume</button>}
-        </div>
+            )}
+            {!wonderVisible && (
+              <button className="resumeGame" onClick={() => set("")}>
+                Resume
+              </button>
+            )}
+          </div>
+        )
       )}
       <button
         className="chat"

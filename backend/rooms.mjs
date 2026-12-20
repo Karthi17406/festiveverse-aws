@@ -1,3 +1,6 @@
+import { track, streams, liveCommand, liveView } from "./live.mjs";
+import { hunt, progression } from "./hunt.mjs";
+import { ROOM_CAPACITY } from "./capacity.mjs";
 import { activity } from "./activities.mjs";
 import { randomBytes } from "node:crypto";
 export class Rejection extends Error {}
@@ -13,8 +16,9 @@ export const view = (r, viewer) => ({
       ? (r.pending || []).filter((p) => p.until > now())
       : [],
   revision: r.rev,
+  serverTime: Date.now(),
   invitation: r.invitation || null,
-  party: r.party || null,
+  ...liveView(r, viewer),
   name: r.name,
   code: r.code,
   aurora: "aurora:" + r.code,
@@ -23,6 +27,7 @@ export const view = (r, viewer) => ({
     id,
     name,
     coat,
+    level: presence.level || 1,
     online: online(presence),
     hand: !!presence.hand,
     reaction: presence.reaction || null,
@@ -33,11 +38,11 @@ export const view = (r, viewer) => ({
 export function rooms(db, send) {
   async function edit(code, change) {
     requireValue(typeof code === "string" && /^[A-F0-9]{16}$/.test(code));
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < ROOM_CAPACITY; i++) {
       const r = await db.get("room:" + code);
       requireValue(r && r.ttl > now() && r.members.length, "Room unavailable");
       const rev = r.rev;
-      change(r);
+      await change(r);
       r.rev++;
       if (await db.put(r, rev)) return r;
     }
@@ -76,12 +81,29 @@ export function rooms(db, send) {
         .slice(0, 28);
     const { op, coat } = b;
     let code = b.code;
+    if (op === "hunt") return hunt(db, id, b, requireValue);
     if (op === "profile") {
       requireValue(
         ["Evergreen", "Cranberry", "Blueberry", "Honey"].includes(coat),
       );
       await db.put({ pk: "player:" + id, name, coat });
       return { coat };
+    }
+    // Keep photos out of room snapshots and WebSocket score broadcasts.
+    if (op === "arenaProfile") {
+      requireValue(typeof code === "string" && /^[A-F0-9]{16}$/.test(code));
+      const r = await db.get("room:" + code);
+      requireValue(r?.ttl > now() && r.members.some((m) => m.id === id));
+      const target = r.members.find((m) => m.id === b.target);
+      requireValue(target);
+      return (
+        db.sql
+          ?.prepare("SELECT username,picture FROM members WHERE id=?")
+          .get(target.id) || {
+          username: target.username || target.name,
+          picture: target.picture || "",
+        }
+      );
     }
     const presented = code;
     if (["join", "ask", "check", "cancel"].includes(op)) {
@@ -94,7 +116,17 @@ export function rooms(db, send) {
       requireValue(alias?.ttl > now(), "Invalid or expired invitation");
       code = alias.room;
     }
-    const member = { id, name, coat, joined: now() };
+    const member = {
+      id,
+      name,
+      coat,
+      joined: now(),
+      username: String(user.preferred_username || name).slice(0, 48),
+      picture:
+        typeof user.picture === "string" && user.picture.startsWith("https://")
+          ? user.picture.slice(0, 512)
+          : "",
+    };
     if (["join", "ask", "check", "cancel"].includes(op)) {
       const validate = (r) => {
         requireValue(r?.ttl > now() && r.members.length, "Room unavailable");
@@ -129,6 +161,7 @@ export function rooms(db, send) {
         host: "",
         members: [],
         revision: r.rev,
+        serverTime: Date.now(),
       });
       if (op === "ask" || op === "cancel") {
         r = await edit(code, (row) => {
@@ -143,7 +176,8 @@ export function rooms(db, send) {
             ["Evergreen", "Cranberry", "Blueberry", "Honey"].includes(coat),
           );
           requireValue(
-            row.members.length < 6 && row.pending.length < 15,
+            row.members.length < ROOM_CAPACITY &&
+              row.pending.length < ROOM_CAPACITY - 1,
             "Room full",
           );
           row.pending.push({
@@ -214,8 +248,8 @@ export function rooms(db, send) {
             !r.locked && r.invitation?.until > now(),
             "Room locked or invitation expired",
           );
-          requireValue(r.members.length < 6, "Room full");
-          const { until, ...approved } = candidate;
+          requireValue(r.members.length < ROOM_CAPACITY, "Room full");
+          const { until: _until, ...approved } = candidate;
           r.members.push({ ...approved, joined: now() });
         }
       });
@@ -239,7 +273,28 @@ export function rooms(db, send) {
       return view(room, id);
     }
     if (op === "activity") {
-      const room = await edit(code, (r) => activity(r, id, b, requireValue));
+      const room = await edit(code, async (r) => {
+        const xp = new Map();
+        if (b.kind === "frost" && ["launch", "play"].includes(b.action)) {
+          requireValue(
+            r.members.some((m) => m.id === id),
+            "Membership required",
+          );
+          const ids =
+            b.action === "play"
+              ? [id]
+              : r.members
+                  .filter((m) => r.party?.frost?.event?.votes[m.id])
+                  .map((m) => m.id);
+          await Promise.all(
+            ids.map(async (uid) =>
+              xp.set(uid, (await db.get("hunt:" + uid))?.xp ?? 0),
+            ),
+          );
+        }
+        activity(r, id, b, requireValue, xp);
+        track(r, id, b);
+      });
       await broadcast(room, { room: view(room) });
       return view(room, id);
     }
@@ -288,6 +343,10 @@ export function rooms(db, send) {
     requireValue(link?.ttl > now(), "Reconnect");
     const { code, id } = link;
     if (route === "$disconnect" || b.type === "hello" || b.type === "ping") {
+      const level =
+        route === "$disconnect"
+          ? 0
+          : progression((await db.get("hunt:" + id))?.xp ?? 0).level;
       let refresh = false;
       const r = await edit(code, (r) => {
         refresh = r.members.some(
@@ -298,10 +357,19 @@ export function rooms(db, send) {
         const m = r.members.find((m) => m.id === id);
         requireValue(m, "Membership required");
         if (route === "$disconnect") {
-          if (m.socket === socket) m.seen = 0;
+          if (m.socket === socket) {
+            m.seen = 0;
+            delete m.watching;
+          }
         } else {
           requireValue(b.type === "hello" || m.socket === socket, "Reconnect");
-          Object.assign(m, { socket, seen: now(), until: link.ttl });
+          if (b.type === "hello" && m.socket !== socket) {
+            delete m.watching;
+            if (m.live && !m.live.official && m.live.game !== "sprint")
+              m.live.hidden = true;
+          }
+          if (m.level !== level) refresh = true;
+          Object.assign(m, { level, socket, seen: now(), until: link.ttl });
         }
       });
       if (route === "$disconnect") await db.take(key);
@@ -316,6 +384,57 @@ export function rooms(db, send) {
         r.members.some((m) => m.id === id && m.socket === socket && online(m)),
       "Membership required",
     );
+    if (b.type === "live") {
+      if (b.code !== code) return;
+      const sender = r.members.find((m) => m.id === id);
+      if (
+        b.action === "surface" &&
+        sender.live?.session === b.session &&
+        !!sender.live.hidden === b.hidden
+      )
+        return;
+      if (b.action === "close" && sender.watching !== b.session) return;
+      if (b.action === "react") {
+        const live = streams(r).find(
+          (l) => l.session === b.session && sender.watching === b.session,
+        );
+        const player = r.members.find((m) => m.id === live?.player);
+        if (
+          !player ||
+          player.muted ||
+          !["👏", "🔥", "❤️", "🎉"].includes(b.item)
+        )
+          return;
+        const pk = "cheer:" + code + ":" + id,
+          last = await db.get(pk),
+          at = Date.now();
+        if (last && at - last.at < 800) return;
+        const rev = last?.rev ?? 0;
+        if (await db.put({ pk, rev: rev + 1, at, ttl: now() + 60 }, rev))
+          await send(player.socket, { cheer: b.item, session: live.session });
+        return;
+      }
+      const room = await edit(code, (row) => {
+        const m = row.members.find(
+          (x) => x.id === id && x.socket === socket && online(x),
+        );
+        if (m) liveCommand(row, m, b);
+      });
+      return broadcast(room, { room: true });
+    }
+    if (b.type === "snowball") {
+      // Ignore stale targets without breaking the movement/call socket.
+      if (!r.members.some((m) => m.id === b.to && m.id !== id && online(m)))
+        return;
+      const pk = "snowball:" + code + ":" + id;
+      const last = await db.get(pk);
+      const at = Date.now();
+      if (last && at - last.at < 1200) return;
+      const rev = last?.rev ?? 0;
+      if (await db.put({ pk, at, rev: rev + 1, ttl: now() + 60 }, rev))
+        await broadcast(r, { snowball: true, from: id, to: b.to });
+      return;
+    }
     if (b.type === "call") {
       const { to, kind, sdp } = b;
       requireValue(["join", "bye", "offer", "answer"].includes(kind));
@@ -341,6 +460,7 @@ export function rooms(db, send) {
   return {
     request,
     socket,
+    refreshGifts: (r) => broadcast(r, { wonder: true }),
     refreshRoster: (r) => broadcast(r, { room: r }),
   };
 }

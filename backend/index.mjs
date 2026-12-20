@@ -1,3 +1,4 @@
+import { cloudWonder, productImages } from "./cloudWonder.mjs";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DynamoDBDocumentClient,
@@ -13,6 +14,7 @@ import {
 import { rooms, Rejection } from "./rooms.mjs";
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const TableName = process.env.TABLE;
+const images = productImages(process.env.WONDER_BUCKET);
 const ws = new ApiGatewayManagementApiClient({
   endpoint: process.env.ENDPOINT,
 });
@@ -80,10 +82,12 @@ export async function handler(event) {
     "Content-Type": "application/json",
   };
   try {
-    if (event.body?.length > 1024 || event.isBase64Encoded)
+    if (event.body?.length > 40000 || event.isBase64Encoded)
       throw new Rejection("Invalid payload");
     const b = JSON.parse(event.body || "{}");
     if (!b || typeof b !== "object") throw new Rejection("Invalid payload");
+    if (event.body?.length > 1024 && (connectionId || b.op !== "wonder"))
+      throw new Rejection("Invalid payload");
     if (connectionId) {
       await api.socket(
         routeKey,
@@ -97,7 +101,18 @@ export async function handler(event) {
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify(await api.request(authorizer.claims, b)),
+      body: JSON.stringify(
+        b.op === "wonder"
+          ? await cloudWonder(
+              db,
+              TableName,
+              authorizer.claims,
+              b,
+              api.refreshGifts,
+              images,
+            )
+          : await api.request(authorizer.claims, b),
+      ),
     };
   } catch (e) {
     if (connectionId && routeKey === "$default")

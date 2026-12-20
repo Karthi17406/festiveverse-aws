@@ -1,0 +1,340 @@
+.watchUI {
+  --paper: #10263ef7;
+  --ink: #f4f8ff;
+  --sea: #8ef2d6;
+  --line: #94b7d33b;
+  --soft: #91badd1a;
+  color: var(--ink);
+  font:
+    600 13px/1.45 Manrope,
+    sans-serif;
+  text-align: left;
+}
+@media (prefers-color-scheme: light) {
+  .watchUI {
+    --paper: #f6fbfffa;
+    --ink: #10283f;
+    --sea: #006b65;
+    --line: #4b7b9f48;
+    --soft: #38719a12;
+  }
+}
+body:has(.iceDay) .watchUI {
+  --paper: #f6fbfffa;
+  --ink: #10283f;
+  --sea: #006b65;
+  --line: #4b7b9f48;
+  --soft: #38719a12;
+}
+.watchUI.watchSettings,
+.peopleScroll .watchUI {
+  color: inherit;
+}
+.watchUI.watchSettings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 9px 0;
+  font-size: 12px;
+}
+.watchSettings label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.watchSettings input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  accent-color: #138575;
+  margin: 0;
+}
+.watchUI button,
+.peopleScroll .watchUI button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  background: var(--soft);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font:
+    700 12px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.watchUI button:hover {
+  border-color: var(--sea);
+}
+.watchDock,
+.watchDrawer,
+.watchToasts,
+.watchWindow,
+.watchCheer {
+  position: fixed;
+  z-index: 700;
+}
+.watchDock {
+  right: 14px;
+  top: 44%;
+  z-index: 640;
+}
+.watchDock button,
+.watchNotice,
+.watchWindow,
+.watchDrawer {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 12px 34px #02172747;
+  animation: watchIn 0.24s ease-out;
+}
+.watchDock button {
+  padding: 7px 12px;
+  color: var(--sea);
+}
+.watchToasts {
+  right: 16px;
+  top: 12%;
+  max-height: 70dvh;
+  overflow: auto;
+  width: min(300px, 91vw);
+  pointer-events: none;
+  z-index: 710;
+}
+.watchNotice {
+  margin-bottom: 8px;
+  pointer-events: none;
+  animation:
+    watchIn 0.24s ease-out,
+    watchOut 0.32s 9.6s forwards;
+}
+.watchNotice button {
+  pointer-events: auto;
+}
+.watchNotice > button,
+.watchRow button {
+  background: #9ef2dd;
+  color: #073937;
+}
+.watchDrawer {
+  right: 12px;
+  top: 12%;
+  width: min(320px, 94vw);
+  max-height: 78dvh;
+  overflow: auto;
+  z-index: 720;
+}
+.watchDrawer > button {
+  float: right;
+}
+.watchList > b {
+  display: block;
+  margin: 6px 0 12px;
+  font-size: 15px;
+}
+.watchRow {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.watchName,
+.watchBar,
+.watchMeta,
+.watchReactions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.watchName {
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.watchName img,
+.watchName i {
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  font-style: normal;
+  color: white;
+}
+.watchBar {
+  justify-content: space-between;
+  gap: 4px;
+}
+.watchBar > span,
+.watchMeta span {
+  color: var(--sea);
+  font-size: 12px;
+  font-weight: 800;
+}
+.watchMeta {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.watchWindow {
+  left: 16px;
+  bottom: 84px;
+  width: min(370px, calc(100vw - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+  transition: width 0.22s;
+}
+.watchWindow.mini {
+  width: min(300px, 92vw);
+  padding: 9px;
+}
+.watchWindow.mini .watchName {
+  margin: 6px 0 0;
+}
+.watchWindow.full {
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  padding: clamp(12px, 3vw, 36px);
+  background: var(--paper);
+}
+.watchWindow.full .watchBar {
+  justify-content: flex-end;
+}
+.watchWindow.full .watchBar > span {
+  margin-right: auto;
+}
+.watchSurface {
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at bottom, #275779, #101c39);
+  pointer-events: none;
+}
+.watchSurface .iceStage {
+  height: clamp(130px, 29dvh, 245px);
+  cursor: default;
+}
+.full .watchSurface .iceStage {
+  height: max(180px, calc(100dvh - 270px));
+}
+.watchReactions {
+  justify-content: center;
+}
+.watchReactions button {
+  font-size: 18px;
+}
+.watchCheer {
+  pointer-events: none;
+  bottom: 24%;
+  right: 16%;
+  font-size: 42px;
+  animation: cheerUp 1.4s forwards;
+}
+.watchTiles {
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  gap: 5px;
+  justify-content: center;
+}
+.watchTiles span {
+  display: grid;
+  place-items: center;
+  height: 54px;
+  background: var(--soft);
+  border-radius: 10px;
+  font-size: 28px;
+}
+.watchTiles span:not(:empty) {
+  background: #a2f6ea;
+  color: #103e54;
+}
+.watchResult {
+  text-align: center;
+}
+@keyframes watchIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes watchOut {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(12px);
+  }
+}
+@keyframes cheerUp {
+  to {
+    opacity: 0;
+    transform: translateY(-85px) rotate(14deg);
+  }
+}
+@media (max-width: 650px) {
+  .watchWindow:not(.full) {
+    bottom: auto;
+    top: 70px;
+  }
+  .watchToasts {
+    top: 10px;
+    max-height: 32dvh;
+  }
+  body:has(.watchWindow) .watchToasts {
+    top: auto;
+    bottom: 8px;
+    max-height: 25dvh;
+  }
+  .watchDock {
+    right: 6px;
+    top: 39%;
+  }
+  .watchNotice {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .watchUI *,
+  .watchWindow,
+  .watchCheer {
+    animation: none;
+    transition: none;
+  }
+}
+/* Keep the board and the minimized call controls clear during tournaments. */
+body:has(.iceArena .iceStage) .watchToasts {
+  top: 70px;
+  width: min(350px, 94vw);
+  right: 3vw;
+}
+body:has(.iceArena .iceStage) .watchNotice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+body:has(.iceArena .iceStage) .watchNotice .watchBar {
+  grid-column: 1/-1;
+  justify-content: start;
+}
+body:has(.iceArena .iceStage) .watchNotice .watchBar button {
+  margin-left: auto;
+  min-height: 24px;
+  padding: 2px 6px;
+}
+body:has(.iceArena .iceStage) .watchNotice .watchName {
+  margin: 2px 0;
+}

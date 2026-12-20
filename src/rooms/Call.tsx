@@ -1,7 +1,11 @@
+import { GiftExchange } from "./GiftExchange";
+import { CallChallenges } from "../arena/Challenge";
+import type { Social } from "./Activities";
 import { RoomAccess } from "../clubs/RoomAccess";
 import { useEffect, useRef, useState } from "react";
 
 import {
+  Gift,
   Video,
   VideoOff,
   Mic,
@@ -11,10 +15,12 @@ import {
   Maximize2,
 } from "lucide-react";
 function Tile({
+  wishlist,
   stream,
   name,
   self = false,
 }: {
+  wishlist?: () => void;
   stream: MediaStream;
   name: string;
   self?: boolean;
@@ -55,6 +61,16 @@ function Tile({
         />
       )}
       <figcaption>{name}</figcaption>
+      {wishlist && (
+        <button
+          className="meshGift"
+          aria-label={name + "'s Wishlist"}
+          title={name + "'s Wishlist"}
+          onClick={wishlist}
+        >
+          <Gift />
+        </button>
+      )}
     </figure>
   );
 }
@@ -133,13 +149,13 @@ function exchange(
     show({});
   };
 }
-type CallContext = {
+type ClubCall = {
   aurora?: boolean;
   status: string;
   channel: { current: WebSocket | null };
-  room?: { code: string; members: { name: string; id: string }[] };
+  room: { code: string; members: { id: string; name: string }[] };
 };
-export function Call({ social }: { social: CallContext }) {
+export function Call({ social }: { social: Social | ClubCall }) {
   const [stream, setStream] = useState<MediaStream>(),
     [feeds, show] = useState<Record<string, MediaStream>>({}),
     [notice, warn] = useState(""),
@@ -148,6 +164,11 @@ export function Call({ social }: { social: CallContext }) {
     [mic, audio] = useState(true),
     [cam, video] = useState(true),
     [busy, wait] = useState(false);
+  const [target, select] = useState("");
+  const event = "act" in social ? social.room?.party?.frost?.event : undefined;
+  useEffect(() => {
+    if (event?.done && event.start) fold(false);
+  }, [event?.id, event?.done]);
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -204,10 +225,21 @@ export function Call({ social }: { social: CallContext }) {
     >
       {stream && (
         <div className="feeds" style={{ display: small ? "none" : "grid" }}>
-          <Tile name="You" stream={stream} self />
+          <Tile
+            name={
+              "act" in social
+                ? social.room?.members.find((m) => m.id === social.id)?.name ||
+                  "You"
+                : "You"
+            }
+            wishlist={"act" in social ? () => select(social.id!) : undefined}
+            stream={stream}
+            self
+          />
           {Object.entries(feeds).map(([id, remote]) => (
             <Tile
               key={id}
+              wishlist={"act" in social ? () => select(id) : undefined}
               stream={remote}
               name={
                 social.room?.members.find((m) => m.id === id)?.name || "Friend"
@@ -216,6 +248,10 @@ export function Call({ social }: { social: CallContext }) {
           ))}
         </div>
       )}
+      {stream && "act" in social && social.room && (
+        <GiftExchange s={social} target={target} select={select} />
+      )}
+      {stream && !small && "act" in social && <CallChallenges s={social} />}
       <div className="call-buttons">
         {!stream ? (
           <button disabled={!ws || busy} onClick={join}>
@@ -269,6 +305,7 @@ export function Call({ social }: { social: CallContext }) {
               onClick={() => {
                 expand(false);
                 fold(false);
+                select("");
                 setStream(undefined);
                 warn("");
               }}
@@ -278,7 +315,7 @@ export function Call({ social }: { social: CallContext }) {
           </>
         )}
       </div>
-      {stream && social.room && (
+      {stream && social.room && import.meta.env.VITE_BACKEND !== "aws" && (
         <RoomAccess
           source={social.room.code}
           people={social.room.members.filter((m) => m.id in feeds)}

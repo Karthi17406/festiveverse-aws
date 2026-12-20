@@ -73,6 +73,8 @@ function Peer({ member, viewProfile }: { member: Member } & ProfileLink) {
         ) : (
           member.name
         )}
+        {" · Lv "}
+        {member.level ?? 1}
       </Html>
     </group>
   ) : null;

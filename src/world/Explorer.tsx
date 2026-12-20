@@ -1,3 +1,4 @@
+import { Treasures } from "../hunt/Treasures";
 import { dance } from "../rooms/dance";
 import { useOutfit, type Coat } from "./outfit";
 import { Wildlife } from "./Wildlife";
@@ -99,6 +100,7 @@ export function Explorer({
   return (
     <>
       <Wildlife />
+      <Treasures body={actor.body} />
       <primitive object={actor.body} />
       <primitive object={actor.shadow} />
       <primitive object={actor.footprints} />

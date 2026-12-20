@@ -1,3 +1,4 @@
+import { ROOM_CAPACITY } from "./capacity.mjs";
 import { randomUUID } from "node:crypto";
 import { Rejection, view } from "./rooms.mjs";
 import { activity } from "./activities.mjs";
@@ -218,7 +219,7 @@ export function parties(db, user, b, presence) {
       check(
         c.id
           ? players(db, c).length < 50 || guest(db, c, id)
-          : c.members.length < 6,
+          : c.members.length < ROOM_CAPACITY,
         "Room full",
       );
       if (i.kind === "club") {

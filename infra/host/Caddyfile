@@ -1,0 +1,26 @@
+{$FV_DOMAIN} {
+  header {
+    Strict-Transport-Security "max-age=86400"
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    X-Frame-Options DENY
+    -Server
+  }
+  handle /local/* {
+    reverse_proxy 127.0.0.1:8080 {
+      header_up X-Real-IP {remote_host}
+    }
+  }
+  @rtc path /rtc /rtc/*
+  handle @rtc {
+    reverse_proxy 127.0.0.1:7880 {
+      header_up -Cookie
+    }
+  }
+  handle {
+    root * /srv
+    encode zstd gzip
+    try_files {path} /index.html
+    file_server
+  }
+}

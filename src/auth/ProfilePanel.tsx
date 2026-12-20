@@ -1,3 +1,4 @@
+import { HuntCard } from "../hunt/Hunt";
 import {
   Inbox,
   Discovery,
@@ -430,6 +431,7 @@ export function ProfilePanel({
               </small>
             </div>
           </div>
+          {p.id === n.self.id && <HuntCard profile />}
           {p.bio && <p>{p.bio}</p>}
           {p.id === n.self.id && p.private && (
             <small>
@@ -438,7 +440,23 @@ export function ProfilePanel({
             </small>
           )}
           {p.id === n.self.id ? (
-            <button onClick={() => edit(p)}>Edit profile</button>
+            <>
+              <button onClick={() => edit(p)}>Edit profile</button>
+              <div className="actions">
+                <button
+                  aria-label="Open My Wishlist"
+                  onClick={() => navigate("My Wishlist")}
+                >
+                  My Wishlist
+                </button>
+                <button
+                  aria-label="Open Picked Gifts"
+                  onClick={() => navigate("Picked Gifts")}
+                >
+                  Picked Gifts
+                </button>
+              </div>
+            </>
           ) : (
             follow(p)
           )}

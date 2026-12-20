@@ -1,0 +1,233 @@
+/* Use translucent surfaces rather than changing the opacity of their content. */
+:root {
+  --fv-tint: 9 26 46;
+  --fv-alpha: 0.67;
+  --fv-edge: #d9ecff40;
+  --fv-shade: #06152942;
+  --fv-accent: #98ead9;
+  --fv-ink: #f4f9ff;
+  --fv-wash: #c1dfff10;
+  --fv-blur: blur(19px) saturate(125%);
+}
+body :is(.iceDay, .clubShell.day) {
+  --fv-tint: 245 250 255;
+  --fv-alpha: 0.78;
+  --fv-edge: #fffafa9c;
+  --fv-shade: #16335024;
+  --fv-accent: #006254;
+  --fv-ink: #102940;
+  --fv-wash: #1b42620e;
+}
+main .gateway,
+main .celebration:not(.floating),
+body .clubShell:not(.aurora, .meetingPeople, .photoBanner),
+main .accountDialog::backdrop,
+main .frostSetup::backdrop {
+  background: rgb(3 14 30 / 0.24);
+}
+main .gateway .glass,
+main .hud .panel,
+main .hud .panel.boutique,
+main .hud .panel.boutique:has(.profileTabs),
+main .hud .iceArena,
+main .iceArena .frostSetup,
+body .clubShell .clubPanel,
+body .clubShell.aurora > .clubPanel,
+body .clubShell.aurora .clubMoves,
+body .clubShell.meetingPeople,
+main .aurora .booth,
+body .photoNotice,
+body .ivToast,
+main .stylesMenu,
+main .danceStatus,
+main .celebration .call-frame,
+main .celebration.floating.live .call-frame,
+main .room-call,
+main .iceInvite {
+  color: var(--fv-ink);
+  background:
+    linear-gradient(135deg, var(--fv-wash), transparent 58%),
+    rgb(var(--fv-tint) / var(--fv-alpha));
+  -webkit-backdrop-filter: var(--fv-blur);
+  backdrop-filter: var(--fv-blur);
+  border: 1px solid var(--fv-edge);
+  box-shadow:
+    0 18px 56px var(--fv-shade),
+    inset 0 1px #ffffff12;
+  scrollbar-width: thin;
+  scrollbar-color: #90bacc70 transparent;
+}
+main .hud .iceArena:has(.dartLane.expanded) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+main .hud :is(.panel, .iceArena),
+body .clubShell .clubPanel,
+main .gateway .glass {
+  border-radius: 22px;
+  font-family: Manrope, sans-serif;
+  line-height: 1.48;
+}
+main .hud .panel:not(.boutique) {
+  width: min(378px, 92vw);
+  font-weight: 500;
+}
+main .hud .panel > h2,
+main .iceHead strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    600 24px/1.3 Cinzel,
+    serif;
+  text-align: left;
+  color: var(--fv-ink);
+  margin: 0 0 14px;
+}
+main .iceHead strong {
+  margin: 3px 0 0;
+}
+main .iceHead strong svg {
+  color: var(--fv-accent);
+  width: 24px;
+  height: 24px;
+}
+main .hud .panel:has(.villageNav) {
+  padding: 22px 20px 18px;
+}
+main .villageNav {
+  border-block: 1px solid #d9ecff26;
+  padding-block: 5px;
+}
+main.inside .hud .villageNav button {
+  display: flex;
+  justify-content: start;
+  gap: 14px;
+  margin: 0;
+  padding: 0 10px;
+  height: clamp(42px, 6.3dvh, 52px);
+  font:
+    500 15px Manrope,
+    sans-serif;
+  color: var(--fv-ink);
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+main .villageNav button svg:first-child {
+  color: var(--fv-accent);
+  stroke-width: 1.6;
+}
+main .villageNav button svg:last-child {
+  width: 15px;
+  margin-left: auto;
+  opacity: 0.6;
+}
+main.inside .hud .villageNav button:is(:hover, :focus-visible) {
+  background: #c5eeff18;
+}
+main.inside .hud .panel button.resumeGame {
+  margin-top: 16px;
+  background: #d7efff12;
+  color: var(--fv-ink);
+  border: 1px solid var(--fv-edge);
+  border-radius: 11px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+main .hud .panel:not(.boutique) > button:not(.resumeGame),
+main .hud .activities:not(.wonder) fieldset > button,
+main .hud .wonder button:not(.red, [aria-pressed="true"], :hover),
+main .hud .wonder section button:not(.red, [aria-pressed="true"], :hover),
+main .hud .wonder article:not(.reveal),
+main .studio .thread article,
+main .studio .drawer,
+main .callChallenges {
+  background: var(--fv-wash);
+  border: 1px solid #cfe8ff26;
+  border-radius: 12px;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: var(--fv-ink);
+}
+main .hud .activities :is(input:not([type="range"]), textarea, select),
+main .gateway :is(textarea, select),
+main .studio .drawer input:not([type="range"]) {
+  background: #05162d70;
+  border-color: var(--fv-edge);
+  color: #fff;
+}
+main .hud .activities select option,
+main .gateway option {
+  background: #10263f;
+  color: white;
+}
+main .hud .panel:not(.boutique) > button[aria-pressed="true"] {
+  color: var(--fv-accent);
+  background: #79f5da1a;
+  border-color: var(--fv-accent);
+}
+body :is(.hud, .gateway, .celebration, .clubShell, .room-call) button {
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    color 0.16s;
+}
+body :is(.hud, .gateway, .celebration, .clubShell, .room-call) button:hover {
+  transform: none;
+}
+body :is(.hud, .gateway, .celebration, .clubShell, .room-call) :focus-visible {
+  outline: 2px solid var(--fv-accent);
+  outline-offset: 2px;
+}
+main .hud .iceArena .dartLane button:is(.dartReset, .dartExpand):hover {
+  transform: translate(-50%, -50%);
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  :root,
+  body :is(.iceDay, .clubShell.day) {
+    --fv-alpha: 0.93;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  body :is(.iceDay, .clubShell.day) {
+    --fv-alpha: 1;
+    --fv-blur: none;
+  }
+}
+
+/* Keep village controls from peeking through an active board. */
+main.inside:has(.iceArena) > header,
+main
+  .hud:has(.iceArena)
+  > :is(
+    .tools,
+    .chat,
+    .guide,
+    .photo,
+    .pad,
+    .jump,
+    .interaction,
+    .prompt,
+    .compass
+  ) {
+  visibility: hidden;
+}
+main .hud .panel .wonder .memberRow button.identity {
+  border: 0;
+  background: transparent;
+}
+main .hud .panel .wonder .memberRow button.identity:hover {
+  background: #ffffff12;
+}
+
+/* A backdrop filter would anchor the fixed dance floor and controls to the menu. */
+body .clubShell .clubPanel:has(> .clubStage) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

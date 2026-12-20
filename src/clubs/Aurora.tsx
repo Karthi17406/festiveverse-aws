@@ -226,7 +226,7 @@ export function Aurora({
                   <Video size={15} /> {joining ? "Joining…" : "Join video call"}
                 </button>
               )}
-              {host && <InviteButton club={room.code} room />}
+              {host && <InviteButton club={room.code} meeting={social} />}
             </div>
             <Requests state={social} />
             <div className="auroraDeck">

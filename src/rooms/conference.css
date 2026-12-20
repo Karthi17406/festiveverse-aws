@@ -98,7 +98,7 @@
 .studio video {
   background: #030e20;
 }
-.portrait {
+.studio .portrait {
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at center, #2e5986, #102038);
@@ -488,4 +488,15 @@
 }
 .villageMini .call-frame > :not(.villageCallBar) {
   display: none;
+}
+
+.studio .stage-content:not(.sharing) .group-tiles[data-large="true"] {
+  max-height: 65dvh;
+  overflow-y: auto;
+  align-content: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.studio .stage-content .group-tiles[data-large="true"] figure {
+  grid-column: span 1;
+  height: clamp(142px, 15dvh, 230px);
 }

@@ -1,0 +1,926 @@
+.iceArena,
+.iceInvite {
+  position: fixed;
+  z-index: 32;
+  color: #f3fcff;
+  background: linear-gradient(140deg, #132b48a8, #06132eba);
+  --pane: linear-gradient(125deg, #d0edff14, #041b352e);
+  --control: #091e3b52;
+  --focus: #a2f6ea;
+  -webkit-backdrop-filter: blur(15px) saturate(132%);
+  backdrop-filter: blur(15px) saturate(132%);
+  border: 1px solid #c8efff52;
+  box-shadow:
+    inset 0 1px #fff2,
+    0 16px 52px #03193945;
+  border-radius: 24px;
+  font:
+    500 14px Manrope,
+    sans-serif;
+  text-align: left;
+  pointer-events: auto;
+}
+.iceArena {
+  inset: 0;
+  margin: auto;
+  width: min(94vw, 990px);
+  height: fit-content;
+  max-height: 94dvh;
+  overflow: auto;
+  padding: clamp(12px, 2vw, 24px);
+  overscroll-behavior: contain;
+  isolation: isolate;
+  scrollbar-width: thin;
+  scrollbar-color: #a0cce275 transparent;
+  font-variant-numeric: tabular-nums;
+}
+.iceDay {
+  --pane: linear-gradient(125deg, #ffffff4a, #edfaff29);
+  --control: #ffffff47;
+  --focus: #075a66;
+  background: linear-gradient(140deg, #f4faffc4, #dcedfac2);
+  color: #102442;
+}
+.iceInvite {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px;
+  display: flex;
+  max-width: 96vw;
+  z-index: 800;
+}
+.inside .iceArena button,
+.iceArena input,
+.iceArena select,
+.inside .iceInvite button,
+.iceInvite button {
+  display: inline-flex;
+  vertical-align: middle;
+  color: inherit;
+  border: 1px solid #9ec4df55;
+  border-radius: 13px;
+  font:
+    700 13px Manrope,
+    sans-serif;
+  background: var(--control);
+  box-shadow: inset 0 1px #ffffff10;
+  backdrop-filter: none;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+  min-height: 38px;
+  height: auto;
+  width: auto;
+  padding: 8px 12px;
+  margin: 3px;
+  max-width: 100%;
+}
+.inside .iceArena button:hover,
+.inside .iceInvite button:hover,
+.inside .iceArena button[aria-pressed="true"] {
+  background: #65cbd766;
+}
+.inside .iceArena button.icePrimary {
+  background: #9ff4df;
+  color: #102b42;
+}
+.iceArena button:disabled {
+  opacity: 0.5;
+}
+.iceArena option {
+  color: #112543;
+}
+.iceArena svg {
+  width: 18px;
+  height: 18px;
+}
+.iceHead,
+.iceTabs {
+  display: flex;
+  align-items: center;
+}
+.iceHead > div {
+  flex: 1;
+}
+.iceHead strong {
+  font: 600 clamp(17px, 3vw, 27px) Cinzel;
+}
+.iceTabs {
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.iceArena small {
+  display: block;
+  font-size: 12px;
+  opacity: 0.85;
+  margin: 3px 0;
+}
+.iceCards,
+.iceGame {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.iceGame {
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 31%);
+  text-align: center;
+}
+.iceArena article,
+.iceBox,
+.iceGame > .iceRanks {
+  background: var(--pane);
+  box-shadow: inset 0 1px #ffffff14;
+  border: 1px solid #acdaf336;
+  border-radius: 18px;
+  padding: 14px;
+}
+.iceBox {
+  margin: 12px 0;
+}
+.iceArena p {
+  margin: 6px 0 10px;
+}
+.iceArena article > strong {
+  font-size: 20px;
+}
+.iceArt,
+.icePlay {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at bottom, #4fbfc34f, #15254b73);
+  margin-bottom: 10px;
+}
+.iceArt {
+  height: 125px;
+  display: grid;
+  place-items: center;
+}
+.iceArt:before,
+.icePlay:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #fff9 1px, transparent 2px) 0 0/57px 68px,
+    radial-gradient(circle, #fff4 1px, transparent 2px) 0 0/79px 97px;
+  animation: iceSnow 22s linear infinite;
+}
+@keyframes iceSnow {
+  to {
+    background-position:
+      57px 204px,
+      -79px 194px;
+  }
+}
+.iceArt.tower i {
+  position: absolute;
+  width: 66px;
+  height: 66px;
+  transform: scaleY(0.5) rotate(45deg);
+  box-shadow: 8px 8px #274972;
+}
+.iceArt.tower i:last-child {
+  animation: iceFloat 2s infinite alternate ease-in-out;
+}
+@keyframes iceFloat {
+  from {
+    translate: -25px -12px;
+  }
+  to {
+    translate: 25px -12px;
+  }
+}
+.iceArt.darts {
+  background:
+    linear-gradient(#9246183b, #511f063d),
+    url("/textures/wood_table_001_diff.jpg") center/cover;
+}
+.iceArt.darts:before,
+.dartLane:before {
+  display: none;
+}
+.iceArt.darts i {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  transform: scaleX(0.44) translateX(-95%);
+  background: repeating-radial-gradient(
+    circle closest-side,
+    #ee3742 0 6px,
+    #fff9f5 6px 12px
+  );
+  box-shadow: -12px 0 #292329;
+}
+.iceArt.darts:after {
+  content: "";
+  position: absolute;
+  width: 72px;
+  height: 28px;
+  left: 50%;
+  background: #ffca13;
+  clip-path: polygon(
+    0 50%,
+    30% 35%,
+    69% 43%,
+    77% 0,
+    100% 0,
+    92% 50%,
+    100% 100%,
+    77% 100%,
+    69% 57%,
+    30% 65%
+  );
+}
+.iceRanks {
+  text-align: left;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+.iceRanks > div {
+  display: grid;
+  grid-template-columns: 22px 30px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid #96caee33;
+}
+.iceRanks i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 30px;
+  color: white;
+}
+.iceRanks strong {
+  text-align: right;
+}
+.iceStage {
+  height: clamp(230px, 49dvh, 480px);
+  touch-action: none;
+  cursor: pointer;
+}
+.icePlay video {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 66px;
+  height: 66px;
+  border-radius: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+.icePlay strong,
+.iceFlash {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  background: #07152cbd;
+  font-size: 22px;
+  border-radius: 15px;
+  padding: 10px;
+  pointer-events: none;
+}
+.iceFlash {
+  top: 15%;
+  animation: icePop 0.8s both;
+}
+@keyframes icePop {
+  to {
+    translate: 0 -25px;
+    opacity: 0;
+  }
+}
+.iceConfetti i {
+  position: absolute;
+  top: 0;
+  width: 7px;
+  height: 12px;
+  background: #ffbc66;
+  pointer-events: none;
+  animation: iceFall 2s forwards;
+}
+.iceConfetti i:nth-child(odd) {
+  background: #62f4d7;
+}
+@keyframes iceFall {
+  to {
+    transform: translateY(60vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+body:has(.iceArena) .celebration.floating {
+  z-index: 38;
+  inset: 10px 10px auto auto;
+  transform: none;
+  width: min(34vw, 460px);
+}
+body:has(.celebration.floating.live) .iceArena {
+  margin-left: 1vw;
+  width: min(62vw, 990px);
+}
+@media (max-width: 980px) {
+  body:has(.celebration.floating.live) .iceArena {
+    width: 96vw;
+    max-height: calc(100dvh - 102px);
+    margin: auto auto 8px;
+  }
+  body:has(.iceArena) .celebration.floating {
+    width: min(94vw, 480px);
+    max-height: 65dvh;
+  }
+}
+@media (max-width: 680px) {
+  .iceCards,
+  .iceGame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .iceArena button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .iceHead small {
+    font-size: 10px;
+  }
+  .iceArt {
+    height: 112px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iceArena .iceArt i,
+  .iceArena .iceArt:before,
+  .iceArena .icePlay:before,
+  .iceArena .iceConfetti i {
+    animation: none;
+  }
+}
+.iceGame .iceRanks:only-child {
+  grid-column: 1/-1;
+}
+.iceArena:has(.iceStage) .iceBox {
+  margin: 4px 0 10px;
+  padding: 8px;
+}
+.iceArena:has(.iceStage) .iceBox p {
+  display: inline;
+  margin-left: 8px;
+}
+.inside .iceArena button.icePrimary:hover {
+  background: #dafcf3;
+}
+.iceArena :focus-visible,
+.iceInvite :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.iceRanks > b {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 4px 0 10px;
+  color: var(--focus);
+}
+.iceArt,
+.icePlay {
+  box-shadow: inset 0 0 0 1px #ffffff24;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .iceArena,
+  .iceInvite {
+    background: #102440;
+  }
+  .iceArena.iceDay {
+    background: #edf7ff;
+  }
+}
+@media (max-width: 680px) {
+  .iceStage {
+    height: clamp(210px, calc(100dvh - 470px), 350px);
+  }
+  .iceArena:has(.iceStage) .iceTabs {
+    margin: 4px 0;
+  }
+  .iceArena:has(.iceStage) .iceBox {
+    font-size: 12px;
+  }
+}
+.icePlay.dartLane {
+  width: min(100%, 36dvh, 390px);
+  height: auto;
+  aspect-ratio: 9/16;
+  margin-inline: auto;
+  container-type: size;
+  background: #894d2c;
+  border-radius: 5% 5% 0 0 / 3% 3% 0 0;
+}
+.icePlay.dartLane.expanded {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(100vw, 56.25dvh);
+  z-index: 5;
+  box-shadow: 0 0 0 100vmax #101010;
+}
+.icePlay.dartLane:before {
+  display: block;
+  inset: -1% auto auto -41%;
+  width: 182%;
+  aspect-ratio: 1;
+  transform: rotate(90deg);
+  background: url("/textures/wood_table_001_diff.jpg") center/cover;
+  filter: brightness(2.3) saturate(0.76);
+  opacity: 0.74;
+  animation: none;
+}
+.dartLane .iceStage {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+.dartLane .iceStage > div {
+  position: absolute !important;
+  inset: 27.3% 0 14.7%;
+  height: 58% !important;
+  pointer-events: none;
+}
+.dartLane .dartPortrait,
+.dartLane video,
+.dartLane .dartBadge {
+  position: absolute;
+  left: 50%;
+  top: 4.5%;
+  transform: translateX(-50%);
+  height: 18%;
+  width: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 0.85cqh solid white;
+  border-radius: 50%;
+  background: #234871;
+  display: grid;
+  place-items: center;
+  color: white;
+  font: bold 9cqh Fredoka;
+  box-shadow: 0 3px 10px #32140752;
+  pointer-events: none;
+}
+.dartLane video[hidden] {
+  display: none;
+}
+.dartLane video {
+  transform: translateX(-50%) scaleX(-1);
+}
+.dartLane .dartScore {
+  position: absolute;
+  text-align: center;
+  top: 24.6%;
+  text-shadow: 0 0.55cqh #090606;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  font:
+    700 5.5cqh/1.2 Fredoka,
+    sans-serif;
+  color: white;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.95cqh #150e0a;
+}
+.dartLane .dartBadge {
+  top: auto;
+  bottom: 1.8%;
+  height: 13.5%;
+  border-width: 1cqh;
+  background: #4776a5;
+}
+.dartLane .dartBadge svg {
+  width: 100%;
+  height: 100%;
+}
+.inside .dartLane button:is(.dartReset, .dartExpand) {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  margin: 0;
+  padding: 0;
+  width: max(32px, 4.4cqh);
+  height: max(32px, 4.4cqh);
+  min-height: 0;
+  background: #26120399;
+  color: white;
+  border: 0;
+  top: 79.7%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.inside .dartLane button.dartReset {
+  top: 5%;
+  left: 92%;
+}
+.inside .dartLane button.dartReset.finished {
+  left: 75.5%;
+  top: 56.8%;
+  background: white;
+  color: #545454;
+  width: max(40px, 7.8cqh);
+  height: max(40px, 7.8cqh);
+  animation: dartReplay 0.34s step-end;
+}
+@keyframes dartReplay {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+.dartLane button.dartReset svg {
+  width: 58%;
+  height: 58%;
+}
+.dartLane .iceFlash {
+  top: 74%;
+  left: 73%;
+  animation-delay: 340ms;
+}
+.dartLane strong {
+  top: 60%;
+  font-size: 17px;
+  width: max-content;
+  max-width: 95%;
+}
+
+/* Keep the expanded board positioned against the viewport. */
+.iceArena:has(.dartLane.expanded) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow: visible;
+}
+
+.frostSetup {
+  color: inherit;
+  width: min(410px, 92vw);
+  background: #102842;
+  padding: 24px;
+  border: 1px solid #8cdcff70;
+  border-radius: 24px;
+  box-shadow: 0 20px 80px #030f28aa;
+}
+.frostSetup::backdrop {
+  background: #020c22bb;
+  backdrop-filter: blur(6px);
+}
+.iceDay .frostSetup {
+  background: #ecf8ff;
+}
+.frostSetup input {
+  max-width: 92px;
+}
+.challengeBox h3,
+.frostSetup h2 {
+  margin: 6px 0;
+  font-family: Fredoka;
+}
+.iceGame .iceRanks {
+  min-width: 0;
+}
+.frostFace {
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  color: white;
+}
+.frostWinner {
+  text-align: center;
+  padding: 18px;
+  background: radial-gradient(ellipse, #ffc56a36, transparent);
+  animation: frostVictory 0.65s ease-out;
+}
+.frostWinner .frostFace {
+  width: 76px;
+  height: 76px;
+  border: 3px solid #ffda86;
+  font-size: 30px;
+  margin: auto;
+}
+.frostWinner h2 {
+  font: 700 26px Fredoka;
+  margin: 8px;
+}
+@keyframes frostVictory {
+  from {
+    transform: scale(0.72);
+    opacity: 0.2;
+  }
+  70% {
+    transform: scale(1.06);
+  }
+}
+.frostPrompt {
+  grid-column: 2/-1;
+  padding: 8px;
+  background: var(--pane);
+  border-radius: 12px;
+}
+.frostPrompt input {
+  max-width: 100%;
+}
+.callChallenges {
+  padding: 10px 14px;
+  border: 1px solid #8ceeff66;
+  border-radius: 14px;
+  background: #132e47;
+  color: white;
+  max-height: 22dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.callChallenges p {
+  margin: 4px 0;
+}
+.iceArt.racers,
+.snowCourse {
+  background: linear-gradient(#103871, #49b7cb 40%, #ebf9ff 41%, #8bb2e1);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.iceArt.racers svg {
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+.iceArt.racers:before {
+  z-index: 1;
+}
+.ridge,
+.snowRoad {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ridge {
+  background: linear-gradient(150deg, #f3ffff 40%, #a0c1ea);
+  clip-path: polygon(
+    0 22%,
+    15% 9%,
+    32% 34%,
+    55% 16%,
+    65% 25%,
+    86% 3%,
+    100% 20%,
+    100% 42%,
+    0 42%
+  );
+}
+.snowRoad {
+  top: 37%;
+  background: linear-gradient(
+    90deg,
+    #458bba,
+    #cfffff 48%,
+    white 49% 51%,
+    #cfffff 52%,
+    #458bba
+  );
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+}
+.raceGate,
+.sled {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.raceGate {
+  color: #095076;
+  background: #8cffe8;
+  border: 3px solid white;
+  border-radius: 50%;
+  font-size: 34px;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 22px #00dfba;
+  top: calc(37% + 43% * var(--progress, 0));
+  transform: scale(calc(0.65 + var(--progress, 0) * 0.55));
+}
+.sled {
+  top: 81%;
+  font-size: 48px;
+  transition: left 0.22s;
+}
+.inside .iceArena .snowCourse button {
+  position: absolute;
+  inset: 0 50% 0 0;
+  width: 50%;
+  justify-content: center;
+  align-items: end;
+  font-size: 30px;
+  color: #05274c;
+  background: transparent;
+  border: 0;
+  margin: 0;
+}
+.inside .iceArena .snowCourse button:last-child {
+  left: 50%;
+  right: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .frostWinner {
+    animation: none;
+  }
+}
+@media (max-width: 980px) {
+  body:has(.iceArena) .celebration.floating.live:not(.villageMini) {
+    max-height: 40dvh;
+  }
+  body:has(.celebration.floating.live:not(.villageMini)) .iceArena {
+    max-height: calc(60dvh - 28px);
+  }
+}
+.hud .frostPrompt form {
+  position: static;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  width: 100%;
+}
+.hud .iceArena input {
+  background: var(--control);
+  border: 1px solid #87bed688;
+  border-radius: 10px;
+  padding: 10px;
+  color: inherit;
+  max-width: 100%;
+}
+.hud .iceArena input::placeholder {
+  color: inherit;
+  opacity: 0.75;
+}
+.hud .frostPrompt input {
+  width: 100%;
+}
+.hud .frostSetup input {
+  width: 85px;
+}
+body:has(.iceArena) .room-call:has(.feeds) {
+  z-index: 38;
+  inset: 8px 8px auto auto;
+  transform: none;
+  max-width: 34vw;
+  max-height: 70dvh;
+  overflow: auto;
+}
+@media (max-width: 980px) {
+  body:has(.iceArena) .room-call:has(.feeds) {
+    max-width: 94vw;
+    max-height: 35dvh;
+  }
+  body:has(.room-call .feeds) .iceArena {
+    max-height: 60dvh;
+    margin: auto auto 8px;
+  }
+}
+.iceArena .challengeIntro {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  padding: 12px 0;
+  border-block: 1px solid var(--fv-edge);
+  margin: 12px 0 18px;
+}
+.iceArena .challengeIntro svg {
+  flex: none;
+  color: var(--focus);
+}
+.iceCards {
+  align-items: start;
+  container-type: inline-size;
+}
+.iceCards article {
+  min-width: 0;
+}
+.iceCards .iceArt {
+  height: 132px;
+  margin-bottom: 14px;
+}
+.iceCards article > p {
+  min-height: 4.45em;
+  opacity: 0.92;
+  font-size: 13px;
+}
+.iceCards article > small {
+  opacity: 0.84;
+}
+.iceArena .gameActions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.inside .iceArena .gameActions button {
+  flex: 1;
+  min-width: 78px;
+  margin: 0;
+  padding: 7px 9px;
+  font-size: 12px;
+  gap: 5px;
+  border-radius: 10px;
+}
+.iceArena .gameActions svg {
+  width: 14px;
+  height: 14px;
+}
+.iceCards details {
+  margin-top: 15px;
+  border-top: 1px solid var(--fv-edge);
+}
+.iceCards summary {
+  cursor: pointer;
+  padding: 12px 0 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.iceCards details .iceRanks > b {
+  display: none;
+}
+@container (max-width:745px) {
+  .iceCards .gameActions svg {
+    display: none;
+  }
+}
+@container (max-width:665px) {
+  .iceCards article > p {
+    min-height: 0;
+  }
+  .iceCards .gameActions button {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 680px) {
+  .iceCards .iceArt {
+    height: 115px;
+  }
+  .iceCards article > p {
+    min-height: 0;
+  }
+}
+@media (max-width: 680px) {
+  .iceArena:has(.iceStage) .challengeBox :is(small, h3, p) {
+    display: inline;
+    margin: 0 6px 0 0;
+    font: 500 12px/1.5 Manrope;
+  }
+  .iceArena:has(.iceStage) .challengeBox h3 {
+    font-weight: 800;
+  }
+}
+.iceDay.iceArena {
+  --control: #193c5614;
+}
+.iceArena .gameActions .icePrimary:hover {
+  color: #082638;
+}
+.iceRanks .scoreParts {
+  grid-column: 1 / -1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.iceArt.sprintArt {
+  background: radial-gradient(ellipse, #33789e, #162f57);
+}
+.sprintArt > div {
+  display: grid;
+  grid-template-columns: repeat(3, 30px);
+  gap: 5px;
+  transform: rotate(-8deg);
+}
+.sprintArt span {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 7px;
+  background: #c1ecff22;
+  border: 1px solid #c1ecff55;
+}
+.sprintArt span:nth-child(5) {
+  color: #115377;
+  background: #a2f6ea;
+  box-shadow: 0 0 18px #60faff;
+}

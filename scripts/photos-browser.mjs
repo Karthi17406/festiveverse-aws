@@ -28,7 +28,9 @@ const errors = [];
 const click = (p, name) => p.getByRole("button", { name, exact: true }).click();
 const pass = randomUUID() + "A1!";
 async function account(name, invite = "") {
-  const p = await browser.newPage();
+  const p = await browser.newPage({
+    hasTouch: process.argv.includes("--test-frost") && name === "Holly",
+  });
   p.setDefaultTimeout(20000);
   p.on("console", (m) => {
     if (m.type() === "error") console.log(m.text().slice(0, 140));
@@ -53,7 +55,7 @@ async function account(name, invite = "") {
   await click(p, "Continue");
   return p;
 }
-try {
+async function run() {
   const a = await account("Robin");
   let tracked = 0,
     disco = 0;
@@ -77,6 +79,37 @@ try {
   await click(a, "Create Private Room");
   const room = await (await creation).json();
   assert.equal(room.aurora, "aurora:" + room.code);
+  if (process.argv.includes("--test-gathering")) {
+    for (const width of [1470, 768, 390, 320]) {
+      await a.setViewportSize({ width, height: 840 });
+      const panel = a.locator(".roster:has(.gathering)");
+      await panel.screenshot({ path: "/tmp/gather-" + width + ".png" });
+      const actions = panel.locator(".gatherActions > button");
+      assert.equal(await actions.count(), 3);
+      assert.equal(await panel.locator(".gatherCode button").count(), 1);
+      const [first, second] = await Promise.all(
+        [0, 1].map((i) => actions.nth(i).boundingBox()),
+      );
+      assert.equal(first.y, second.y);
+      assert(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    }
+    await click(a, "Copy invitation link");
+    await a.getByText("Link copied", { exact: true }).waitFor();
+    await click(a, "Lock room");
+    await click(a, "Unlock room");
+    await click(a, "Invite Friends");
+    const dialog = a.getByRole("dialog", { name: "Invite Friends" });
+    const copy = dialog.getByRole("button", { name: "Copy invitation link" });
+    await copy.hover();
+    await dialog.getByRole("tooltip").waitFor();
+    await copy.click();
+    await dialog.getByText("Link copied", { exact: true }).waitFor();
+    await dialog.screenshot({ path: "/tmp/invite-link.png" });
+    await click(a, "Close invitations");
+    assert.deepEqual(errors, []);
+    console.log("Gathering layout and controls passed");
+    return;
+  }
   const headers = async (page) => {
     const s = await page.request.post(base + "/local/auth", {
       headers: { Origin: origin },
@@ -141,6 +174,29 @@ try {
     await p.getByRole("button", { name: "Leave call", exact: true }).waitFor();
   }
   console.log("Both members joined the celebration call");
+  if (process.argv.includes("--test-wonder")) {
+    const { checkGifts } = await import("./gift-browser.mjs");
+    await checkGifts({
+      a,
+      b,
+      account,
+      click,
+      code,
+      headers,
+      room,
+      pass,
+      browser,
+      base,
+    });
+    assert.deepEqual(errors, []);
+    return;
+  }
+  if (process.argv.includes("--test-frost")) {
+    const { checkFrost } = await import("./frost-browser.mjs");
+    await checkFrost(a, b, account, click, code);
+    assert.deepEqual(errors, []);
+    return;
+  }
   const { meetingCheck } = await import("./meeting-check.mjs");
   await meetingCheck(a, b, click, room, headers, base);
   for (const p of [a, b]) await click(p, "Enter Aurora Club");
@@ -499,6 +555,9 @@ try {
     }
     throw e;
   }
+}
+try {
+  await run();
 } finally {
   await browser.close();
 }

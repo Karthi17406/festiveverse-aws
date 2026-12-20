@@ -1,5 +1,6 @@
+import { frost } from "./frost.mjs";
 import { randomInt, randomUUID } from "node:crypto";
-export function activity(r, id, b, check) {
+export function activity(r, id, b, check, xp) {
   const player = r.members.find((m) => m.id === id);
   check(player, "Membership required");
   const state = (r.party ??= {
@@ -30,6 +31,8 @@ export function activity(r, id, b, check) {
     return b.text.trim();
   }
   switch (b.kind) {
+    case "frost":
+      return frost(r, id, b, check, time, xp);
     case "hand":
       player.hand = !player.hand;
       break;

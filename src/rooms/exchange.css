@@ -1,0 +1,329 @@
+.studio .call-summary button.giftDock {
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  color: #abf5e2;
+  border: 1px solid #c7fffb40;
+  background: #bfffee12;
+  font: 800 12px Manrope;
+  border-radius: 12px;
+}
+dialog.giftDrawer.hud {
+  --ink: #f1f8ff;
+  --accent: #a2efda;
+  --wash: #c3dfff10;
+  --edge: #c9edff30;
+  position: fixed;
+  inset: 10px 10px 10px auto;
+  margin: 0;
+  width: min(430px, calc(100vw - 20px));
+  height: calc(100dvh - 20px);
+  max-width: none;
+  max-height: none;
+  border-radius: 22px;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  color: var(--ink);
+  background: rgb(9 27 47/0.86);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  font:
+    500 14px/1.55 Manrope,
+    sans-serif;
+  border: 1px solid var(--edge);
+  box-shadow: 0 16px 56px #03132450;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.giftDrawer[open] {
+  animation: giftSlide 0.23s ease-out;
+}
+@keyframes giftSlide {
+  from {
+    translate: 24px;
+    opacity: 0;
+  }
+}
+dialog.giftDrawer.daylight {
+  --ink: #0a263c;
+  --accent: #026758;
+  --wash: #2150830b;
+  --edge: #33516f36;
+  background: rgb(246 252 255/0.94);
+  color-scheme: light;
+}
+.giftDrawer::backdrop {
+  background: #02112826;
+}
+.giftDrawer .exchangeHead,
+.recipientLine,
+.givenMessage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.giftDrawer .exchangeHead h2 {
+  font: 600 24px Cinzel;
+  flex: 1;
+  margin: 0;
+}
+.giftDrawer .exchangeHead > svg,
+.giftDrawer h3,
+.giftDrawer a {
+  color: var(--accent);
+}
+.giftDrawer .exchangeTabs {
+  display: flex;
+  gap: 5px;
+  margin: 18px 0;
+}
+.giftDrawer .exchangeTabs button {
+  flex: 1;
+  padding: 8px 4px;
+  font-size: 12px;
+  margin: 0;
+}
+dialog.giftDrawer :is(button, select, textarea, input:not([type="checkbox"])) {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 6px 0;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--ink);
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 10px;
+  font: inherit;
+  cursor: pointer;
+}
+dialog.giftDrawer button {
+  font-weight: 800;
+  font-size: 13px;
+  transition: background-color 0.15s;
+}
+dialog.giftDrawer button:hover {
+  transform: none;
+  background: #6eb9c440;
+}
+dialog.giftDrawer button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+dialog.giftDrawer .exchangeHead button {
+  width: 35px;
+  height: 35px;
+  padding: 6px;
+}
+dialog.giftDrawer .exchangeTabs button {
+  padding: 8px 4px;
+  font-size: 12px;
+}
+dialog.giftDrawer
+  :is(button.pickAction, button[aria-pressed="true"], button.red) {
+  background: #98ecd5;
+  color: #102c35;
+}
+dialog.giftDrawer
+  :is(
+    .wonder,
+    .wonder small,
+    .wonder b,
+    .wishCard b,
+    .wishCard p,
+    .activities label
+  ) {
+  color: var(--ink);
+}
+dialog.giftDrawer article {
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 14px;
+  margin: 10px 0;
+}
+dialog.giftDrawer form {
+  position: static;
+  display: block;
+  color: inherit;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+  border: none;
+}
+dialog.giftDrawer .wonder nav button {
+  padding: 6px 2px;
+}
+dialog.giftDrawer .wishCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  margin-bottom: 10px;
+}
+dialog.giftDrawer .wishCard > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+dialog.giftDrawer .wishCard img {
+  width: 90px;
+  height: 90px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+dialog.giftDrawer .wishCard p {
+  margin: 0;
+}
+dialog.giftDrawer .wishCard b {
+  font-size: 16px;
+}
+.giftDrawer .recipientLine img,
+.wonder .recipientLine img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.giftDrawer .recipientLine,
+.wonder .recipientLine {
+  margin: 6px 0 12px;
+}
+.pickedList label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+.hud .pickedList input[type="checkbox"],
+.hud .wonder .wishEditor input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #318467;
+}
+.hud .pickedList p.givenMessage {
+  color: #8df1b6;
+  font-weight: 800;
+}
+.hud.daylight .pickedList p.givenMessage {
+  color: #116341;
+}
+.giftDrawer option {
+  color: #142739;
+  background: #f9fdff;
+}
+@media (max-width: 560px) {
+  dialog.giftDrawer.hud {
+    inset: auto 0 0;
+    width: 100%;
+    height: 82dvh;
+    border-radius: 20px 20px 0 0;
+    padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .giftDrawer[open] {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  dialog.giftDrawer.hud {
+    background: #102842;
+  }
+  dialog.giftDrawer.daylight {
+    background: #f6fcff;
+  }
+}
+.room-call .feeds .meshGift {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+}
+.room-call .giftDock {
+  width: auto;
+  padding: 5px 10px;
+  gap: 6px;
+  margin: 5px auto;
+}
+dialog.giftDrawer .exchangeTabs {
+  gap: 6px;
+  margin: 12px 0;
+}
+dialog.giftDrawer .exchangeTabs button {
+  font-size: 12px;
+  line-height: 1.3;
+  padding: 10px 4px;
+  min-height: 46px;
+}
+.giftDrawer .exchangeHead {
+  position: sticky;
+  top: -20px;
+  z-index: 1;
+  backdrop-filter: blur(16px);
+  background: rgb(9 27 47 / 85%);
+  padding: 8px 0;
+}
+.giftDrawer.daylight .exchangeHead {
+  background: #f1f7fcdf;
+}
+.giftDrawer .pickedList label {
+  font-size: 13px;
+}
+.giftDrawer .pickedList input[type="checkbox"] {
+  flex: none;
+}
+.giftDrawer .recipientLine h3 {
+  margin: 9px 0;
+}
+@media (min-width: 1000px) {
+  body:has(.giftDrawer[open]) .celebration.live:not(.floating) {
+    right: 440px;
+    padding: 14px;
+  }
+  body:has(.giftDrawer[open])
+    .celebration.live:not(.floating)
+    .group-tiles
+    figure {
+    height: clamp(140px, 24dvh, 370px);
+  }
+  body:has(.giftDrawer[open]) .celebration.live.floating {
+    right: 450px;
+    left: auto;
+    transform: none;
+    max-width: calc(100vw - 475px);
+  }
+}
+.hud .panel.boutique .giftDock {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+  background: #a3ffe913;
+  border: 1px solid #9cffe13b;
+  color: #adfae9;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+body dialog.giftDrawer.hud button {
+  transition: background-color 0.14s;
+}
+body
+  dialog.giftDrawer.hud.daylight
+  button:not(.pickAction, .red, [aria-pressed="true"]) {
+  color: #112e42;
+  border-color: #4768874d;
+}
+body dialog.giftDrawer.hud.daylight .wishCard small {
+  color: #23455c;
+}

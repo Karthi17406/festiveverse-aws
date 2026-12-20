@@ -1,6 +1,10 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: FestiveVerse private rooms and presence, no media services
 Parameters:
+  WonderBucket:
+    Type: String
+    Default: ''
+    Description: Optional existing private bucket for WonderGift thumbnails
   PoolId:
     Type: String
   ClientId:
@@ -13,6 +17,8 @@ Parameters:
     Type: String
   Key:
     Type: String
+Conditions:
+  StoreGiftImages: !Not [!Equals [!Ref WonderBucket, '']]
 Resources:
   Data:
     Type: AWS::DynamoDB::Table
@@ -43,10 +49,16 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+                Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem', 'dynamodb:ConditionCheckItem']
                 Resource: !GetAtt Data.Arn
+              - !If
+                - StoreGiftImages
+                - Effect: Allow
+                  Action: ['s3:GetObject', 's3:PutObject']
+                  Resource: !Sub 'arn:${AWS::Partition}:s3:::${WonderBucket}/wonder/*'
+                - !Ref AWS::NoValue
               - Effect: Allow
-                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
                 Resource: !GetAtt Logs.Arn
               - Effect: Allow
                 Action: execute-api:ManageConnections
@@ -64,6 +76,7 @@ Resources:
       MemorySize: 256
       Environment:
         Variables:
+          WONDER_BUCKET: !Ref WonderBucket
           TABLE: !Ref Data
           CLIENT: !Ref ClientId
           ORIGIN: !Ref Origin

@@ -53,19 +53,18 @@ test("reject guests, unverified, expired and wrong audience", async () => {
     403,
   );
 });
-test("conditional writes protect sixth seat and transfer host on leave", async () => {
+test("conditional writes protect sixteenth seat and transfer host on leave", async () => {
   const { request, items } = start();
   const { code, invitation } = await request(user("a"), create);
   const join = { ...create, op: "join", code: invitation.code };
-  for (const id of ["b", "c", "d", "e", "f", "g"])
-    await request(user(id), { ...join, op: "ask" });
+  const guests = [..."bcdefghijklmnop"];
+  for (const id of guests) await request(user(id), { ...join, op: "ask" });
   const results = await Promise.allSettled(
-    ["b", "c", "d", "e", "f", "g"].map((target) =>
-      request(user("a"), { op: "admit", code, target }),
-    ),
+    guests.map((target) => request(user("a"), { op: "admit", code, target })),
   );
-  assert.equal(results.filter((r) => r.status === "fulfilled").length, 5);
-  assert.equal((await request(user("b"), join)).members.length, 6);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 15);
+  assert.equal((await request(user("b"), join)).members.length, 16);
+  await assert.rejects(request(user("q"), { ...join, op: "ask" }), /Room full/);
   await request(user("a"), { op: "leave", code });
   assert.equal((await request(user("b"), join)).host, "b");
   items.get("room:" + code).ttl = 0;
@@ -106,6 +105,12 @@ test("single-use tickets, isolated movement, reconnect, removal and validation",
     events.map((e) => [e.to, e.data.id]),
     [["new", "a"]],
   );
+  events.length = 0;
+  for (const to of ["a", "c", "b", "b"])
+    await socket("$default", "one", { type: "snowball", from: "spoof", to });
+  assert.deepEqual(events.map((e) => e.to).sort(), ["new", "one"]);
+  for (const e of events)
+    assert.deepEqual(e.data, { snowball: true, from: "a", to: "b" });
   await assert.rejects(socket("$default", "one", { ...pose, x: NaN }));
   await request(user("a"), { op: "leave", code });
   await assert.rejects(socket("$default", "one", pose));
@@ -195,4 +200,239 @@ test("waiting users see no chat or admission queue, only hosts admit, lock, reje
   await request(host, action("remove"));
   await assert.rejects(request(guest, action("ticket")));
   await assert.rejects(request(guest, ask));
+});
+test("Frost attempts are private to each room and survive reconnect", async () => {
+  const { request } = start();
+  const a = await request(user("a"), create);
+  const b = await request(user("a"), create);
+  const play = {
+    op: "activity",
+    kind: "frost",
+    game: "tower",
+    action: "play",
+    code: a.code,
+  };
+  await assert.rejects(request(user("x"), play));
+  const run = (await request(user("a"), play)).party.frost.tower.a.run;
+  const join = (code) => request(user("a"), { ...create, op: "join", code });
+  assert.equal(
+    (await join(a.invitation.code)).party.frost.tower.a.run.id,
+    run.id,
+  );
+  assert(!(await join(b.invitation.code)).party?.frost);
+});
+
+test("arena profiles and challenge consent stay inside the authenticated room", async () => {
+  const { request } = start();
+  const owner = {
+    ...user("owner"),
+    preferred_username: "snow",
+    picture: "https://example.org/avatar.jpg",
+  };
+  const first = await request(owner, create),
+    second = await request(owner, create);
+  const lookup = { op: "arenaProfile", target: "owner", code: first.code };
+  assert.deepEqual(await request(owner, lookup), {
+    username: "snow",
+    picture: owner.picture,
+  });
+  await assert.rejects(request(user("guest"), lookup));
+  await assert.rejects(request(owner, { ...lookup, target: "guest" }));
+  const invite = {
+    op: "activity",
+    kind: "frost",
+    action: "invite",
+    game: "tower",
+    challenge: "Friendly Stakes",
+    amount: 8,
+  };
+  const a = await request(owner, { ...invite, code: first.code });
+  const b = await request(owner, { ...invite, code: second.code });
+  assert.notEqual(a.party.frost.event.id, b.party.frost.event.id);
+  const vote = {
+    ...invite,
+    code: second.code,
+    event: a.party.frost.event.id,
+    action: "vote",
+    yes: true,
+  };
+  await assert.rejects(request(owner, vote));
+  await assert.rejects(request(user("guest"), { ...vote, code: first.code }));
+});
+
+test("spectators are scoped to an online player, game, session and authenticated room", async () => {
+  const { request, socket, events, items } = start();
+  const { code, invitation } = await request(user("a"), create);
+  const ticket = { op: "ticket", code };
+  async function connect(id, key = id) {
+    await socket("$connect", key, await request(user(id), ticket));
+    await socket("$default", key, { type: "hello" });
+  }
+  await connect("a");
+  for (const id of ["b", "c", "d", "e"]) {
+    await request(user(id), { ...create, op: "join", code: invitation.code });
+    await request(user(id), { ...create, op: "ask", code: invitation.code });
+    await request(user("a"), { op: "admit", target: id, code });
+    await connect(id);
+  }
+  const last = (id) =>
+    events.findLast((e) => e.to === id && e.data.room)?.data.room;
+  const command = (id, action, fields = {}) =>
+    socket("$default", id, { type: "live", code, action, ...fields });
+  const play = (id, game) =>
+    request(user(id), {
+      op: "activity",
+      kind: "frost",
+      code,
+      game,
+      action: "play",
+    });
+  const a = await play("a", "racers");
+  const run = a.party.frost.racers.a.run;
+  const target = { player: "a", game: "racers", session: run.id };
+  assert.equal(a.live.length, 1);
+  for (const id of ["b", "c", "d", "e"]) {
+    assert.equal(last(id).live[0].session, run.id);
+    assert.equal(last(id).party.frost.racers.a.run.seed, undefined);
+  }
+  await assert.rejects(request(user("outsider"), ticket));
+  await assert.rejects(
+    request(user("outsider"), { op: "arenaProfile", code, target: "a" }),
+  );
+  await assert.rejects(command("unknown", "watch", target));
+  for (const fields of [
+    { game: "darts" },
+    { player: "e" },
+    { session: "expired" },
+    { code: "wrong" },
+  ]) {
+    await command("b", "watch", { ...target, ...fields });
+    assert.equal(last("b").watching, undefined);
+  }
+  await Promise.all(["b", "c"].map((id) => command(id, "watch", target)));
+  assert.equal(last("a").live[0].viewers, 2);
+  assert.equal(last("b").party.frost.racers.a.run.seed, run.seed);
+  assert.equal(last("b").party.frost.racers.a.run.xp, undefined);
+  await command("b", "close", { session: "stale" });
+  assert.equal(last("b").watching, run.id);
+  await command("b", "close", target);
+  assert.equal(last("b").watching, undefined);
+  assert.equal(last("a").live[0].viewers, 1);
+  await command("b", "watch", target);
+  await assert.rejects(
+    request(user("b"), {
+      op: "activity",
+      code,
+      kind: "frost",
+      game: "racers",
+      action: "move",
+      step: 0,
+      run: run.id,
+      lane: 1,
+    }),
+  );
+  const clap = { session: run.id, item: "👏" };
+  await command("d", "react", clap);
+  await command("b", "react", clap);
+  await command("b", "react", clap);
+  await command("a", "mute", { muted: true });
+  await command("c", "react", clap);
+  assert.deepEqual(
+    events.filter((e) => e.data.cheer).map((e) => e.to),
+    ["a"],
+  );
+  const d = await play("d", "tower");
+  const stack = d.live.find((l) => l.game === "tower");
+  await command("c", "watch", stack);
+  assert.deepEqual(
+    last("a").live.map((l) => l.viewers),
+    [1, 1],
+  );
+  assert.equal(last("c").party.frost.racers.a.run.seed, undefined);
+  await socket("$disconnect", "c", {});
+  assert.equal(last("a").live[1].viewers, 0);
+  await connect("c", "rejoined");
+  await command("rejoined", "watch", stack);
+  assert.equal(last("a").live[1].viewers, 1);
+  await command("a", "privacy", { privateGame: true });
+  await command("b", "watch", target);
+  assert.equal(last("b").watching, undefined);
+  assert.equal(last("b").party.frost.racers.a.run.seed, undefined);
+  assert.equal(last("b").live.length, 1);
+  await socket("$disconnect", "d", {});
+  assert.equal(last("a").live.length, 0);
+  assert.equal(last("rejoined").watching, undefined);
+  assert.equal(items.get("room:" + code).party.frost.racers.a.run.steps, 0);
+  await connect("d", "new-tab");
+  assert.equal(last("a").live.length, 0);
+  await command("new-tab", "surface", {
+    game: "tower",
+    session: stack.session,
+    hidden: false,
+  });
+  assert.equal(last("a").live[0].session, stack.session);
+  await command("new-tab", "surface", {
+    game: "tower",
+    session: stack.session,
+    hidden: true,
+  });
+  assert.equal(last("a").live.length, 0);
+});
+
+test("live practice results use the existing XP award, and Sprint targets stay private", async () => {
+  const { request, socket, events, items } = start();
+  const { code, invitation } = await request(user("a"), create);
+  await request(user("b"), { ...create, op: "join", code: invitation.code });
+  await request(user("b"), { ...create, op: "ask", code: invitation.code });
+  await request(user("a"), { op: "admit", target: "b", code });
+  for (const id of ["a", "b"]) {
+    await socket(
+      "$connect",
+      id,
+      await request(user(id), { op: "ticket", code }),
+    );
+    await socket("$default", id, { type: "hello" });
+  }
+  const latest = () =>
+    events.findLast((e) => e.to === "b" && e.data.room).data.room;
+  const subscribe = async () =>
+    socket("$default", "b", {
+      type: "live",
+      action: "watch",
+      code,
+      ...latest().live[0],
+    });
+  const act = (kind, fields = {}) =>
+    request(user("a"), { op: "activity", kind, code, ...fields });
+  items.set("hunt:a", { xp: 150 });
+  await act("frost", { game: "darts", action: "play" });
+  await subscribe();
+  const run = latest().party.frost.darts.a.run.id;
+  items.get("room:" + code).party.frost.darts.a.run.at = Date.now() - 1200;
+  await act("frost", {
+    game: "darts",
+    action: "move",
+    run,
+    step: 0,
+    elapsed: 1200,
+  });
+  assert.equal(latest().party.frost.darts.a.run.hits.length, 1);
+  await act("frost", { game: "darts", action: "finish", run, step: 1 });
+  const result = latest().party.frost.darts.a;
+  assert.deepEqual(
+    [result.run.original, result.run.bonus, result.run.score, result.best],
+    [100, 10, 110, 110],
+  );
+  assert.equal(latest().live.length, 0);
+  assert.equal(latest().watching, undefined);
+  await act("start");
+  await act("hit", { tile: 4, score: 0 });
+  assert.equal(latest().party.round.targets.a, undefined);
+  await subscribe();
+  assert.equal(latest().live[0].game, "sprint");
+  assert.equal(latest().live[0].score, 1);
+  assert.equal(
+    latest().party.round.targets.a,
+    items.get("room:" + code).party.round.targets.a,
+  );
 });

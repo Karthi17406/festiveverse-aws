@@ -1,3 +1,4 @@
+import { ROOM_CAPACITY } from "./capacity.mjs";
 import {
   AccessToken,
   RoomServiceClient,
@@ -13,7 +14,11 @@ export function livekit(db, env = process.env) {
   } = env;
   const client =
     url && key && secret
-      ? new RoomServiceClient(url.replace(/^ws/, "http"), key, secret)
+      ? new RoomServiceClient(
+          env.FV_LIVEKIT_INTERNAL || url.replace(/^ws/, "http"),
+          key,
+          secret,
+        )
       : null;
   function member(code, id) {
     const r = db.get("room:" + code);
@@ -77,7 +82,11 @@ export function livekit(db, env = process.env) {
               );
         return { ok: true };
       }
-      await client.createRoom({ name, maxParticipants: 6, emptyTimeout: 120 });
+      await client.createRoom({
+        name,
+        maxParticipants: ROOM_CAPACITY,
+        emptyTimeout: 120,
+      });
       const fresh = member(code, user.id);
       const m = fresh.members.find((m) => m.id === user.id);
       const ttl = Math.min(

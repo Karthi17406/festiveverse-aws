@@ -128,3 +128,56 @@
 .ivStart input[type="checkbox"] {
   width: auto;
 }
+
+.inviteShell .inviteLink {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #889dbb45;
+  overflow-wrap: anywhere;
+}
+.inviteShell .inviteLink > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  background: #ffe1a4;
+  color: #152941;
+  border-radius: 12px;
+}
+.inviteLink [role="tooltip"],
+.inviteLink p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.inviteLink [role="tooltip"] {
+  display: none;
+}
+.inviteLink:hover [role="tooltip"],
+.inviteLink:focus-within [role="tooltip"] {
+  display: block;
+}
+@media (any-pointer: coarse) {
+  .inviteLink [role="tooltip"] {
+    display: block;
+  }
+}
+.inviteShell .inviteLink {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.inviteShell .inviteLink > button + button {
+  background: transparent;
+  color: inherit;
+  border: 1px solid #92a8c875;
+}
+.inviteLink > :not(button) {
+  grid-column: 1 / -1;
+}
+.inviteLink p {
+  overflow-wrap: anywhere;
+  user-select: all;
+}

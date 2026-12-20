@@ -95,3 +95,21 @@ if (import.meta.hot)
       void sound.ctx.close();
     }
   });
+
+export function chime() {
+  if (sound && sound.ctx.state !== "running") return;
+  const ctx = sound?.ctx ?? new AudioContext();
+  const start = ctx.currentTime;
+  [659, 988, 1318, 1976].forEach((hz, i) => {
+    const oscillator = ctx.createOscillator(),
+      gain = ctx.createGain(),
+      at = start + i * 0.065;
+    oscillator.frequency.value = hz;
+    gain.gain.setValueAtTime(0.055 * levels.getState().nature, at);
+    gain.gain.linearRampToValueAtTime(0, at + 0.45);
+    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.start(at);
+    oscillator.stop(at + 0.46);
+  });
+  if (!sound) window.setTimeout(() => void ctx.close(), 900);
+}

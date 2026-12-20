@@ -365,7 +365,7 @@
 .wonder .identity img {
   width: 46px;
   height: 46px;
-  margin-left: auto;
+  margin-left: 0;
 }
 .wonder .identity span {
   min-width: 0;

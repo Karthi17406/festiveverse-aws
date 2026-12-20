@@ -102,3 +102,9 @@ export async function identityToken() {
   if (!jwt) throw Error("Sign in again.");
   return jwt.toString();
 }
+
+export async function hostedToken() {
+  if (!configured) return null;
+  const tokens = (await fetchAuthSession()).tokens;
+  return tokens?.idToken?.toString() ?? null;
+}

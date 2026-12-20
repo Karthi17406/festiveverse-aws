@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Single FestiveVerse demo host in an existing public Sydney subnet
+Parameters:
+  Image:
+    Type: AWS::EC2::Image::Id
+    Description: Verified Free Plan eligible Amazon Linux 2023 x86_64 with /dev/xvda
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  PublicSubnet:
+    Type: AWS::EC2::Subnet::Id
+  Key:
+    Type: AWS::EC2::KeyPair::KeyName
+  Admin:
+    Type: String
+    Description: Operator public IPv4 address with /32 suffix
+    AllowedPattern: '([0-9]{1,3}\.){3}[0-9]{1,3}/32'
+Rules:
+  Sydney:
+    Assertions:
+      - Assert: !Equals [!Ref 'AWS::Region', ap-southeast-2]
+        AssertDescription: Use Sydney
+Resources:
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Vpc
+      GroupDescription: HTTPS, certificate verification, WebRTC and restricted administration
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref Admin}
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 7881, ToPort: 7881, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: udp, FromPort: 7882, ToPort: 7882, CidrIp: 0.0.0.0/0}
+  Settings:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref Image
+        InstanceType: t3.small
+        KeyName: !Ref Key
+        CreditSpecification: {CpuCredits: standard}
+        MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1}
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs: {VolumeType: gp3, VolumeSize: 20, Encrypted: true, DeleteOnTermination: false}
+        NetworkInterfaces:
+          - DeviceIndex: 0
+            AssociatePublicIpAddress: true
+            SubnetId: !Ref PublicSubnet
+            Groups: [!Ref Firewall]
+  Host:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref Settings
+        Version: !GetAtt Settings.LatestVersionNumber
+Outputs:
+  PublicAddress:
+    Value: !GetAtt Host.PublicIp

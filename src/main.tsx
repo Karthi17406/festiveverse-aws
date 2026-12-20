@@ -1,5 +1,9 @@
+import { LiveHub } from "./arena/Live";
+import { Snowballs } from "./world/Snowballs";
+import { useExpedition } from "./hunt/state";
+import { FrostDoor } from "./arena/Arena";
 import { Aurora } from "./clubs/Aurora";
-import { panel } from "./world/player";
+import { panel, usePlayer } from "./world/player";
 import { Clubs } from "./clubs/Clubs";
 import { ProfileDialog } from "./auth/ProfileDialog";
 import { Call } from "./rooms/Call";
@@ -18,6 +22,7 @@ import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/manrope/latin-500.css";
 import "@fontsource/manrope/latin-800.css";
 import "./style.css";
+import "./dashboards.css";
 import { Scene } from "./world/Scene";
 const Celebration = lazy(() => import("./rooms/Celebration"));
 const useWorld = create(() => ({ loaded: false }));
@@ -25,6 +30,7 @@ const ready = () => useWorld.setState({ loaded: true });
 function App() {
   const { loaded } = useWorld();
   const entry = useEntry();
+  const inArena = usePlayer((p) => p.panel === "Frost Arena");
   useEffect(() => {
     function onEnter(e: Event) {
       entry.viewProfile(undefined);
@@ -44,6 +50,11 @@ function App() {
     entry.rooms.aurora &&
     !!entry.profile &&
     (entered || entry.page === "lobby");
+  useExpedition(
+    guest ? undefined : entry.profile?.id,
+    entry.profile?.username || entry.profile?.name,
+    entered && !floor && !guest,
+  );
   const sfu =
     entry.rooms.room &&
     entry.profile &&
@@ -63,7 +74,7 @@ function App() {
   return (
     <main className={entered ? "inside" : ""}>
       <Canvas
-        frameloop={entered && !floor ? "always" : "demand"}
+        frameloop={entered && !floor && !inArena ? "always" : "demand"}
         shadows
         camera={{ fov: 50, far: 9500, near: 0.12 }}
         dpr={[1, 1.4]}
@@ -78,11 +89,16 @@ function App() {
           ready={ready}
         />
         {entered && !guest && entry.profile && entry.rooms.room && (
-          <Peers
-            viewProfile={entry.rooms.viewProfile}
-            members={entry.rooms.room.members}
-            id={entry.profile.id}
-          />
+          <>
+            {!floor && (
+              <Snowballs key={entry.rooms.room.code} id={entry.profile.id} />
+            )}
+            <Peers
+              viewProfile={entry.rooms.viewProfile}
+              members={entry.rooms.room.members}
+              id={entry.profile.id}
+            />
+          </>
         )}
       </Canvas>
       {(entry.page === "lobby" || entry.page === "game") &&
@@ -126,7 +142,10 @@ function App() {
         !guest &&
         entry.rooms.room &&
         !sfu &&
-        import.meta.env.VITE_BACKEND !== "aws" && <Call social={entry.rooms} />}
+        (import.meta.env.VITE_BACKEND !== "aws" ||
+          import.meta.env.VITE_MEDIA_PROVIDER === "mesh") && (
+          <Call social={entry.rooms} />
+        )}
       {sfu && (
         <Suspense fallback={<p>Preparing celebration…</p>}>
           <Celebration
@@ -135,6 +154,18 @@ function App() {
             village={entered}
           />
         </Suspense>
+      )}
+      {!guest && entry.rooms.room && !entry.rooms.room.waiting && (
+        <>
+          <LiveHub key={entry.rooms.room.code} s={entry.rooms} />
+          <FrostDoor
+            s={entry.rooms}
+            enter={() => {
+              entry.rooms.exitAurora();
+              entry.show("game");
+            }}
+          />
+        </>
       )}
       {floor ? null : entered ? (
         <Hud

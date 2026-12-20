@@ -1,3 +1,4 @@
+import { exchange } from "./hostedAuth.mjs";
 import { photos } from "./photos.mjs";
 import { aurora } from "./auroraMusic.mjs";
 import { browserSessions } from "./sessions.mjs";
@@ -14,7 +15,7 @@ import { sqlite } from "./storage.mjs";
 import { validRegistration } from "./profiles.mjs";
 import { accounts, hash } from "./accounts.mjs";
 
-export function local(server, env) {
+export function local(server, env, hosted) {
   const db = sqlite();
   const sessions = browserSessions(db, env);
   initMedia(db);
@@ -61,8 +62,10 @@ export function local(server, env) {
   }
   const wss = new WebSocketServer({ noServer: true, maxPayload: 32768 });
   const same = (req) =>
-    req.headers.origin ===
-    (req.socket.encrypted ? "https" : "http") + "://" + req.headers.host;
+    hosted
+      ? req.headers.origin === hosted.origin
+      : req.headers.origin ===
+        (req.socket.encrypted ? "https" : "http") + "://" + req.headers.host;
   const presence = clubLive(server, db, same, valid);
   const gallery = photos(db, presence);
   const photoSweep = setInterval(gallery.sweep, 30000).unref();
@@ -184,13 +187,18 @@ export function local(server, env) {
       }
       const body = JSON.parse(text),
         token = sessions.read(req);
-      if (req.url === "/test-storage")
+      if (!hosted && req.url === "/test-storage")
         return res.end(
           JSON.stringify({ disposable: db.sql.location() === null }),
         );
       if (req.url === "/auth") {
-        if (!["session", "logout"].includes(body.op)) {
-          const ip = req.socket.remoteAddress;
+        if (
+          !["session", "logout"].includes(body.op) &&
+          !(hosted && body.op === "exchange" && session(token))
+        ) {
+          const ip = hosted
+            ? req.headers["x-real-ip"] || req.socket.remoteAddress
+            : req.socket.remoteAddress;
           attempts.set(ip, (attempts.get(ip) || 0) + 1);
           if (attempts.get(ip) > 40)
             throw new Rejection("Please wait a minute.");
@@ -201,11 +209,21 @@ export function local(server, env) {
           if (current && current.id !== body.id)
             throw new Rejection("Account changed");
         }
-        let result = await auth(body, token);
-        if (body.op === "login") {
+        if (
+          hosted &&
+          !["exchange", "availability", "logout", "completeProfile"].includes(
+            body.op,
+          )
+        )
+          throw new Rejection("Use Cognito to sign in.");
+        const federated = hosted && body.op === "exchange";
+        let result = federated
+          ? exchange(db, await hosted.verify(body.jwt), body.profile, token)
+          : await auth(body, token);
+        if (body.op === "login" || federated) {
           const user = session(result.token);
           if (!user) throw new Rejection("Account changed");
-          if (token) db.take("login:" + hash(token));
+          if (token && token !== result.token) db.take("login:" + hash(token));
           sessions.cookie(res, result.token);
           result = sessions.restore(req, result.token, user);
         } else if (body.op === "session") {

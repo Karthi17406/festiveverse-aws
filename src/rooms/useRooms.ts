@@ -13,6 +13,7 @@ export const enabled =
   local ||
   Boolean(api?.startsWith("https://") && socketUrl?.startsWith("wss://"));
 export type Member = {
+  level?: number;
   hand: boolean;
   reaction?: { item: string; at: number };
   dance: string;
@@ -22,7 +23,12 @@ export type Member = {
   online: boolean;
   coat: Coat;
 };
-type Room = {
+export type Room = {
+  live?: import("../arena/model").Stream[];
+  watching?: string;
+  muted?: boolean;
+  privateGame?: boolean;
+  clockOffset?: number;
   aurora?: string;
   waiting?: boolean;
   asked?: boolean;
@@ -47,6 +53,15 @@ type Pose = {
   id: string;
 };
 export const usePeers = create(() => ({ poses: {} as Record<string, Pose> }));
+// Server timestamps precede delivery. Prefer the least delayed recent room
+// sample so a busy frame or an out-of-order packet cannot rewind a game.
+let samples: { at: number; offset: number }[] = [];
+function roomOffset(serverTime: number) {
+  const at = Date.now();
+  samples = samples.filter((s) => at >= s.at && at - s.at < 60000).slice(-31);
+  samples.push({ at, offset: serverTime - at });
+  return Math.max(...samples.map((s) => s.offset));
+}
 export async function post(op: string, data: object) {
   const result = await fetch(api, {
     method: "POST",
@@ -59,6 +74,11 @@ export async function post(op: string, data: object) {
   });
   const value = await result.json();
   if (!result.ok) throw Error(value.error || "Check your session and retry.");
+  if (value?.serverTime)
+    value.clockOffset =
+      value.revision != null
+        ? roomOffset(value.serverTime)
+        : value.serverTime - Date.now();
   return value;
 }
 export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
@@ -147,6 +167,7 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
       if (op === "muteAll") return;
       set(op === "leave" || op === "cancel" ? undefined : data);
       history.replaceState(null, "", location.pathname + location.search);
+      if (op === "renew") return (data as Room).invitation;
     } catch (e) {
       if (started !== generation.current) return;
       if (op === "cancel") set(undefined);
@@ -206,16 +227,37 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
             warn("The host removed you from this room.");
             return;
           }
+          if (data.cheer) {
+            window.dispatchEvent(
+              new CustomEvent("arena-cheer", { detail: data }),
+            );
+            return;
+          }
+          if (data.snowball) {
+            if (inGame.current)
+              window.dispatchEvent(
+                new CustomEvent("village-snowball", { detail: data }),
+              );
+            return;
+          }
           if (data.call || data.pong) return;
           if (data.room) {
             if (data.room.revision < revision) return;
             revision = data.room.revision;
+            if (data.room.serverTime)
+              data.room.clockOffset = roomOffset(data.room.serverTime);
             channel.current = s;
             ready = true;
             attempt = 0;
             statusTo("Connected");
             // A late presence update must never reopen a meeting after exit.
-            set((current) => (current?.code === code ? data.room : current));
+            set((current) =>
+              current &&
+              current.code === code &&
+              current.revision <= data.room.revision
+                ? data.room
+                : current,
+            );
             const poses = { ...usePeers.getState().poses };
             for (const key in poses)
               if (
@@ -315,6 +357,12 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
       history.replaceState(null, "", location.pathname + location.search);
     },
     enterParty: (room: Room) => set(room),
+    live(action: string, fields: object = {}) {
+      if (channel.current?.readyState === 1)
+        channel.current.send(
+          JSON.stringify({ type: "live", code, action, ...fields }),
+        );
+    },
     channel,
     id,
     act,

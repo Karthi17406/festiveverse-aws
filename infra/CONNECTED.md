@@ -51,3 +51,11 @@ These are requested IAM actions for the two templates and a CLI change-set workf
 | Future media runtime only | chime:CreateMeeting, CreateAttendee, DeleteAttendee and DeleteMeeting for the prepared commands. No current grants. |
 
 A separate administrator can execute reviewed stacks directly, leaving the developer's permissions unchanged. No IAM edits are needed for local work.
+
+## WonderGift
+
+The rooms Lambda also accepts authenticated `op: "wonder"` requests. It derives ownership from the verified Cognito subject. The same wishlist and exchange rules run locally with SQLite and in Lambda with the DynamoDB adapter. The adapter uses account keys for wishes, picks and messages, plus a separate room-scoped Santa record. Conditional transactional writes protect the owner list, giver history and applicable room and draw revisions. Room sockets receive an invalidation only. The next authenticated read applies visibility and returns the caller's assignment.
+
+The optional `WonderBucket` parameter names an existing private S3 bucket. The deployment template grants the rooms Lambda read and write access to the `wonder/` prefix. Without it, small JPEG previews stay inline. The adapter rejects a single record over 395,000 serialized bytes. Configure retention and clean up unreferenced uploads before deployment. Never publish the bucket or include the full assignment record in a room response. The template creates no additional bucket. Review costs before deployment.
+
+The local LiveKit service and SQLite social directory are independent of the AWS stack. Cloud accounts can follow room members from Friends’ Wishes. Use the existing app menu to reach exchanges without a call. Setting `VITE_MEDIA_PROVIDER=mesh` opts into the existing peer-to-peer room call on compatible networks. This path supplies no TURN relay. The five-user synthetic media test uses local LiveKit. It does not test a live Cognito, S3 or DynamoDB deployment.
