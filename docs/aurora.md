@@ -6,7 +6,7 @@ Run `npm run celebrate` with LiveKit installed and open [FestiveVerse](http://12
 2. The host can use **Invite Friends** inside Aurora. The existing celebration link also works. Link recipients must complete room admission. Direct recipients accept the room invitation. Neither path requires joining a second club.
 3. Open **Shared playlist** and choose **Upload song**. Confirm your sharing rights. Each room holds ten songs across all members. MP3, WAV and audio MP4/M4A are supported where the browser can decode them. The existing limits are 32 MiB per file, four hours per song and 512 MiB per uploader. Members can remove their own uploads. The current host can remove any track.
 4. The host starts playback and can delegate control to one DJ while retaining control. Each listener has their own mute and volume. Select **Join playback** if the browser blocks autoplay. Use WASD or the touch controls to move. Choose a dance, send an emote or minimize the controls to see more of the stage.
-5. **Join video call** opens the same LiveKit conference as the celebration. Camera and microphone initially stay off. Enable them individually. Use Devices to change listening volume. Returning to the room keeps an active call. Leaving a call keeps your membership. After a refresh, choose **Return to** in the lobby and reenter Aurora.
+5. **Join video call** opens the same LiveKit conference as the celebration. Camera and microphone initially stay off. Enable them individually. Use Devices to change listening volume. Returning to the room keeps an active call. Leaving a call keeps your membership. After leaving a meeting or refreshing, use a valid invitation link or code to rejoin.
 
 ## Dance controls
 

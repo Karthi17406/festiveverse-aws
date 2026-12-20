@@ -11,7 +11,16 @@ import {
 } from "livekit-client";
 import { RoomContext } from "@livekit/components-react";
 import { Conference } from "./Conference";
-import { Mic, MicOff, Video, VideoOff, Volume2, Snowflake } from "lucide-react";
+import {
+  Minus,
+  Maximize2,
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  Volume2,
+  Snowflake,
+} from "lucide-react";
 import { Weather } from "../intro/Intro";
 import type { useEntry } from "../auth/useEntry";
 import { Model } from "../auth/Wardrobe";
@@ -260,6 +269,10 @@ export default function Celebration({
   const current = useRef<Room | null>(null);
   const [call, set] = useState<Room>(),
     [notice, say] = useState("");
+  function backToLobby() {
+    social.closeMeeting();
+    entry.show("lobby");
+  }
   function leave() {
     const session = current.current;
     current.current = null;
@@ -309,11 +322,12 @@ export default function Celebration({
           if (current.current === s) {
             current.current = null;
             set(undefined);
-            setFailure(
-              reason === DisconnectReason.ROOM_DELETED
-                ? "The host ended the meeting."
-                : "Call disconnected. Join again to reconnect.",
-            );
+            if (
+              reason === DisconnectReason.ROOM_DELETED ||
+              reason === DisconnectReason.ROOM_CLOSED
+            )
+              backToLobby();
+            else setFailure("Call disconnected. Join again to reconnect.");
           }
         });
       await s.connect(url, token);
@@ -369,8 +383,9 @@ export default function Celebration({
   const floor = social.aurora;
   const [view, changeView] = useState("expanded");
   useEffect(() => {
-    if (!floor || !call) changeView("expanded");
-  }, [floor, call]);
+    changeView("expanded");
+  }, [floor, village, call]);
+  const minimized = village && !floor && view === "mini";
   if (village && !call && !floor)
     return (
       <div className="room-call call-buttons">
@@ -409,10 +424,22 @@ export default function Celebration({
             "celebration " +
             (floor ? "auroraCall " + view + " " : "") +
             (village || floor ? "floating" : "") +
+            (minimized ? " villageMini" : "") +
             (call ? " live" : "")
           }
         >
           <div className="call-frame" inert={floor && view === "immersive"}>
+            {village && !floor && call && (
+              <div className="villageCallBar">
+                <button
+                  aria-expanded={!minimized}
+                  onClick={() => changeView(minimized ? "expanded" : "mini")}
+                >
+                  {minimized ? <Maximize2 size={16} /> : <Minus size={18} />}
+                  {minimized ? "Restore call" : "Minimize call"}
+                </button>
+              </div>
+            )}
             {floor && call && (
               <div className="viewBar">
                 <button
@@ -463,7 +490,7 @@ export default function Celebration({
                     >
                       Open FestiveVerse with calling
                     </a>{" "}
-                    and select “Return to {r.name}”.
+                    and enter your invitation code.
                   </>
                 ) : (
                   "Start npm run celebrate and open the address it prints."
@@ -473,11 +500,11 @@ export default function Celebration({
             {call ? (
               <RoomContext.Provider value={call}>
                 <Conference
+                  collapsed={minimized || (floor && view !== "expanded")}
                   social={social}
                   leave={() => {
                     leave();
-                    social.exitAurora();
-                    entry.show("lobby");
+                    backToLobby();
                   }}
                   village={village || floor}
                   explore={() => {

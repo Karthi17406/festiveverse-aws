@@ -3,11 +3,11 @@ import { Booth } from "../photos/Booth";
 import type { RootState } from "@react-three/fiber";
 import { quietVillage } from "../world/audio";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Moon, Sun, Video } from "lucide-react";
+import { ArrowLeft, Moon, Sun, Video, Play } from "lucide-react";
 import type { Social } from "../rooms/Activities";
 import { Floor, useLive } from "./Floor";
 import { api, type Club, type Run } from "./Clubs";
-import { Player, Upload, stamp } from "./Music";
+import { MusicButton, Player, Upload, stamp } from "./Music";
 import { InviteButton } from "./Invites";
 import { Requests } from "../rooms/Rooms";
 import "./aurora.css";
@@ -234,8 +234,9 @@ export function Aurora({
               {!c.player?.key && (
                 <strong>
                   {c.tracks.length && (host || c.dj === id) ? (
-                    <button
-                      className="accent"
+                    <MusicButton
+                      label="Play playlist"
+                      icon={Play}
                       disabled={offline}
                       onClick={() =>
                         run("play", {
@@ -245,9 +246,7 @@ export function Aurora({
                           playing: true,
                         })
                       }
-                    >
-                      ▶ Play playlist
-                    </button>
+                    />
                   ) : c.tracks.length ? (
                     "Waiting for the host or DJ"
                   ) : (

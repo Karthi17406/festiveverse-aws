@@ -2,7 +2,7 @@ import { GalleryButton } from "../photos/Memories";
 import { InviteButton } from "../clubs/Invites";
 import { useState, useEffect } from "react";
 import { Gift, KeyRound, Copy } from "lucide-react";
-import { post, enabled, type useRooms } from "./useRooms";
+import { enabled, type useRooms } from "./useRooms";
 function invitation(text: string) {
   const value =
     text
@@ -43,20 +43,6 @@ export function Rooms({
   state: ReturnType<typeof useRooms> & { viewProfile?: (id: string) => void };
 }) {
   const { room, request, status, error, busy } = state;
-  const [memberships, list] = useState<{ code: string; name: string }[]>([]);
-  useEffect(() => {
-    if (room || !state.id || import.meta.env.VITE_BACKEND === "aws") return;
-    let active = true;
-    list([]);
-    post("memberships", {})
-      .then((rows) => {
-        if (active && Array.isArray(rows)) list(rows);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [state.id, !!room]);
   const [name, setName] = useState("Christmas gathering"),
     [code, setCode] = useState(() =>
       /^#invite=/i.test(location.hash) ? invitation(location.hash) : "",
@@ -194,11 +180,6 @@ export function Rooms({
         </>
       ) : (
         <>
-          {memberships.map((m) => (
-            <button key={m.code} onClick={() => request("resume", m.code)}>
-              Return to {m.name}
-            </button>
-          ))}
           <p>
             {enabled
               ? "Invite up to five friends"

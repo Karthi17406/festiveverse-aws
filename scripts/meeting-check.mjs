@@ -38,6 +38,46 @@ export async function meetingCheck(a, b, click, room, headers, base) {
   console.log(
     "Non-silent decoded remote audio both directions with cameras off",
   );
+  await click(a, "Explore village");
+  const size = a.viewportSize();
+  for (const [width, height] of [
+    [1440, 820],
+    [390, 680],
+  ]) {
+    await a.setViewportSize({ width, height });
+    await click(a, "Participants");
+    const panel = a.locator(".meetingPeople");
+    await panel.waitFor();
+    assert(
+      await panel.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth &&
+          el.getBoundingClientRect().bottom <= innerHeight,
+      ),
+    );
+    await panel
+      .getByRole("button", { name: "Invite Friends" })
+      .click({ trial: true });
+    await click(a, "Copy invitation link");
+    await panel.getByRole("status").waitFor();
+    await a.screenshot({ path: "/tmp/fv-people-" + width + ".png" });
+    await click(a, "Invite Friends");
+    await a.getByPlaceholder("Name or username").fill("Snow");
+    await a.screenshot({ path: "/tmp/fv-invite-" + width + ".png" });
+    await click(a, "Close invitations");
+    await click(a, "Close panel");
+  }
+  await a.setViewportSize(size);
+  console.log("Village invitations reachable at desktop and phone widths");
+  await click(a, "Minimize call");
+  await a.locator(".studio").waitFor({ state: "hidden" });
+  await Promise.all(pages.map(sound));
+  await click(a, "Restore call");
+  await a.waitForFunction(
+    () => document.querySelectorAll("[data-player]").length === 2,
+  );
+  await click(a, "Expand");
+  console.log("Village minimize, two-way audio and restore passed");
   await click(a, "Pin Holly");
   await click(a, "Unpin Holly");
   for (const p of pages) await click(p, "Call chat");
@@ -55,6 +95,10 @@ export async function meetingCheck(a, b, click, room, headers, base) {
   await a.waitForFunction(
     () => document.querySelectorAll("[data-player]").length === 1,
   );
+  await b.getByRole("button", { name: "Create Private Room" }).waitFor();
+  assert.equal(await b.getByRole("button", { name: /^Return to / }).count(), 0);
+  await b.getByLabel("Invitation code or link").fill(room.invitation.code);
+  await click(b, "Join Private Room");
   await click(b, "Camera off");
   await click(b, "Mic off");
   await b.waitForFunction(
@@ -126,15 +170,36 @@ export async function meetingCheck(a, b, click, room, headers, base) {
   await Promise.all(pages.map(sound));
   await b.reload();
   await click(b, "Continue");
-  await click(b, "Return to Christmas gathering");
+  await b.getByRole("button", { name: "Create Private Room" }).waitFor();
+  assert.equal(await b.getByRole("button", { name: /^Return to / }).count(), 0);
+  await b.getByLabel("Invitation code or link").fill(room.invitation.code);
+  await click(b, "Join Private Room");
   await click(b, "Join Celebration");
-  await a.waitForFunction(
-    () => document.querySelectorAll("[data-player]").length === 2,
-  );
+  // The host can see a peer before that peer finishes joining.
+  for (const page of pages) {
+    await page.waitForFunction(
+      () => document.querySelectorAll(".studio [data-player]").length === 2,
+    );
+  }
   await click(a, "Participants");
   a.once("dialog", (d) => d.accept());
   await click(a, "End meeting for everyone");
-  for (const p of pages)
-    await p.getByRole("button", { name: "Join Celebration" }).waitFor();
+  for (const p of pages) {
+    await p.locator(".studio").waitFor({ state: "detached" });
+    assert.equal(
+      await p.locator(".ready-card").count(),
+      0,
+      JSON.stringify(await p.getByRole("alert").allTextContents()),
+    );
+  }
+  for (const p of pages) {
+    await p.getByRole("button", { name: "Create Private Room" }).waitFor();
+    assert.equal(
+      await p.getByRole("button", { name: /^Return to / }).count(),
+      0,
+    );
+    await p.getByLabel("Invitation code or link").fill(room.invitation.code);
+    await click(p, "Join Private Room");
+  }
   console.log("Brief browser offline cycle, refresh/rejoin, host end passed");
 }

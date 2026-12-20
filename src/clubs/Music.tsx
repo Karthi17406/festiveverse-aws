@@ -1,3 +1,12 @@
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { identityToken } from "../auth/service";
 import { thumbnail } from "../auth/thumbnail";
@@ -229,6 +238,35 @@ export function Upload({
 type Props = { c: Club; run: Run; id: string };
 export const stamp = (s: number) =>
   Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+export function MusicButton({
+  label,
+  icon: Icon,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  icon: LucideIcon;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  const primary = Icon === Play || Icon === Pause;
+  return (
+    <button
+      type="button"
+      className={primary ? "musicControl accent" : "musicControl"}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon
+        size={primary ? 21 : 18}
+        fill={Icon === Volume2 || Icon === VolumeX ? "none" : "currentColor"}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
 export function Player({
   c,
   run,
@@ -333,12 +371,12 @@ export function Player({
         </button>
       )}
       <div className="clubLine">
-        <button
+        <MusicButton
+          label={p.playing ? "Pause" : "Play"}
+          icon={p.playing ? Pause : Play}
           disabled={!control}
           onClick={() => command({ playing: !p.playing })}
-        >
-          {p.playing ? "Pause" : "Play"}
-        </button>
+        />
         <input
           aria-label="Seek"
           type="range"
@@ -367,13 +405,11 @@ export function Player({
         {stamp(scrub ?? pos)}
       </div>
       <div className="clubLine">
-        <button
-          onClick={() => {
-            mute(!muted);
-          }}
-        >
-          {muted ? "Unmute" : "Mute"}
-        </button>
+        <MusicButton
+          label={muted ? "Unmute" : "Mute"}
+          icon={muted ? VolumeX : Volume2}
+          onClick={() => mute(!muted)}
+        />
         <input
           type="range"
           aria-label="Media volume"
@@ -387,7 +423,9 @@ export function Player({
         {control && !video && (
           <>
             {linked && (
-              <button
+              <MusicButton
+                label="Previous"
+                icon={SkipBack}
                 onClick={() =>
                   command({
                     key: c.tracks[
@@ -398,11 +436,13 @@ export function Player({
                     playing: true,
                   })
                 }
-              >
-                Previous
-              </button>
+              />
             )}
-            <button onClick={next}>{linked ? "Next" : "Skip"}</button>
+            <MusicButton
+              onClick={next}
+              label={linked ? "Next" : "Skip"}
+              icon={SkipForward}
+            />
             {!linked && (
               <>
                 <button

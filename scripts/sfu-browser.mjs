@@ -217,6 +217,8 @@ try {
     await b.waitForSelector("[data-player]");
     await click(b, "Expand");
     await click(b, "Leave call");
+    await b.getByLabel("Invitation code or link").fill(link);
+    await click(b,"Join Private Room");
     await b.waitForSelector(".ready-card");
     await b.waitForFunction(
       () =>

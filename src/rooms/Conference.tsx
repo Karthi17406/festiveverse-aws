@@ -1,4 +1,4 @@
-import { RoomAccess } from "../clubs/RoomAccess";
+import { Participants } from "./Participants";
 import { useState, useEffect, useRef, memo, type ReactNode } from "react";
 import {
   RoomAudioRenderer,
@@ -45,7 +45,7 @@ import {
 import { Canvas } from "@react-three/fiber";
 import { Model } from "../auth/Wardrobe";
 import { coats, type Coat } from "../world/outfit";
-import { Requests, Rooms } from "./Rooms";
+import { Requests } from "./Rooms";
 import { post, type Member } from "./useRooms";
 import type { Social } from "./Activities";
 import { voice } from "./voice";
@@ -358,11 +358,13 @@ export function Conference({
   leave,
   village,
   explore,
+  collapsed,
 }: {
   social: Social;
   leave: () => void;
   village: boolean;
   explore: () => void;
+  collapsed: boolean;
 }) {
   const room = useRoomContext(),
     r = s.room!,
@@ -382,6 +384,9 @@ export function Conference({
     [small, fold] = useState(false),
     [full, expand] = useState(false),
     [unread, count] = useState(0);
+  useEffect(() => {
+    open("");
+  }, [village, s.aurora, collapsed]);
   const messages = r.party?.chat || [],
     last = messages.at(-1)?.id,
     previous = useRef(last);
@@ -498,7 +503,29 @@ export function Conference({
             </div>
           </div>
         )}
-        {panel && panel !== "Reactions" && (
+        {panel === "People" && (
+          <Participants social={s} people={people} close={() => open("")}>
+            {host && import.meta.env.VITE_BACKEND !== "aws" && (
+              <button
+                className="endMeeting"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Disconnect everyone from this call? Room membership will be preserved.",
+                    )
+                  )
+                    void run(
+                      () => post("endMeeting", { code: r.code }),
+                      "Could not end the meeting. Please retry.",
+                    );
+                }}
+              >
+                End meeting for everyone
+              </button>
+            )}
+          </Participants>
+        )}
+        {panel && panel !== "People" && panel !== "Reactions" && (
           <section className="drawer" aria-label={panel}>
             <div className="drawer-title">
               <strong>{panel}</strong>
@@ -506,28 +533,6 @@ export function Conference({
             </div>
             {panel === "Chat" ? (
               <Chat social={s} />
-            ) : panel === "People" ? (
-              <>
-                <Rooms state={s} />
-                {host && import.meta.env.VITE_BACKEND !== "aws" && (
-                  <button
-                    className="endMeeting"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          "Disconnect everyone from this call? Room membership will be preserved.",
-                        )
-                      )
-                        void run(
-                          () => post("endMeeting", { code: r.code }),
-                          "Could not end the meeting. Please retry.",
-                        );
-                    }}
-                  >
-                    End meeting for everyone
-                  </button>
-                )}
-              </>
             ) : (
               <>
                 <Device kind="audioinput" label="Microphone" />
@@ -607,20 +612,14 @@ export function Conference({
             Enter Aurora Club
           </button>
         )}
-        {!s.aurora && (
-          <RoomAccess
-            source={r.code}
-            people={people
-              .filter((p) => !p.isLocal)
-              .map((p) => ({ id: p.identity, name: p.name || p.identity }))}
-          />
-        )}
         <Tool
           label="Participants"
           icon={<Users />}
           on={panel === "People"}
           run={() => toggle("People")}
-        />
+        >
+          People
+        </Tool>
         <Tool
           label="Devices"
           icon={<Settings />}

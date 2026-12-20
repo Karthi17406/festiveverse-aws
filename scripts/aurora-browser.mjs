@@ -164,7 +164,10 @@ try {
   await click(b, "Leave call");
   await b.reload();
   await click(b, "Continue");
-  await click(b, "Return to Christmas gathering");
+  await b.getByRole("button", { name: "Create Private Room" }).waitFor();
+  assert.equal(await b.getByRole("button", { name: /^Return to / }).count(), 0);
+  await b.getByLabel("Invitation code or link").fill(code);
+  await click(b, "Join Private Room");
   await click(b, "Enter Aurora Club");
   await b.getByText("Shared playlist · 7/10 songs").waitFor();
   await b.waitForFunction(
@@ -198,6 +201,10 @@ try {
 
   await click(a, "Return to celebration room");
   await click(a, "Leave call");
+  await a.getByRole("button", { name: "Create Private Room" }).waitFor();
+  assert.equal(await a.getByRole("button", { name: /^Return to / }).count(), 0);
+  await a.getByLabel("Invitation code or link").fill(code);
+  await click(a, "Join Private Room");
   await click(a, "Remove Holly");
   await b.waitForSelector(".aurora", { state: "detached" });
   await b.waitForSelector(".studio", { state: "detached" });

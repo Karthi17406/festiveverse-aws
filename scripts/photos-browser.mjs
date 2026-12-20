@@ -165,7 +165,7 @@ try {
   const summary = a.getByText("Shared playlist · 5/10 songs");
   await summary.click();
   for (const [i, track] of catalog.entries()) {
-    if (!i) await click(a, "▶ Play playlist");
+    if (!i) await click(a, "Play playlist");
     else
       await a
         .getByRole("button", { name: new RegExp(track.name) })
@@ -479,7 +479,13 @@ try {
     }
     await a.reload();
     await click(a, "Continue");
-    await click(a, "Return to Christmas gathering");
+    await a.getByRole("button", { name: "Create Private Room" }).waitFor();
+    assert.equal(
+      await a.getByRole("button", { name: /^Return to / }).count(),
+      0,
+    );
+    await a.getByLabel("Invitation code or link").fill(code);
+    await click(a, "Join Private Room");
     await click(a, "Memories");
     await a.getByText("Winter lights", { exact: true }).waitFor();
     assert.deepEqual(errors, []);

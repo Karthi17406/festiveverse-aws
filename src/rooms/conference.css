@@ -462,3 +462,30 @@
   height: clamp(215px, 46dvh, 620px);
   border-color: var(--gold);
 }
+
+.villageCallBar {
+  display: flex;
+  justify-content: flex-end;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.villageCallBar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffdf9e;
+  border: 1px solid #ffdf9e80;
+  background: #08173166;
+  padding: 8px 14px;
+  border-radius: 24px;
+}
+.celebration.floating.villageMini {
+  width: max-content;
+}
+.celebration.live.villageMini .call-frame {
+  padding: 4px;
+}
+.villageMini .call-frame > :not(.villageCallBar) {
+  display: none;
+}

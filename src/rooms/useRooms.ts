@@ -67,6 +67,7 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
   const [floor, enter] = useState("");
+  const generation = useRef(0);
   const owner = useRef(id);
   const channel = useRef<WebSocket | null>(null);
   const inGame = useRef(playing);
@@ -116,7 +117,6 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
   }, [id]);
   async function request(
     op:
-      | "resume"
       | "create"
       | "join"
       | "leave"
@@ -133,6 +133,7 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
     value = "",
   ) {
     if (!id || !enabled || busy) return;
+    const started = generation.current;
     wait(true);
     warn("");
     try {
@@ -140,18 +141,14 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
         name: value.trim(),
         target: value,
         coat,
-        code:
-          op === "resume"
-            ? value
-            : op === "join"
-              ? value.trim().toUpperCase()
-              : room?.code,
+        code: op === "join" ? value.trim().toUpperCase() : room?.code,
       });
-      if (owner.current !== id) return;
+      if (owner.current !== id || started !== generation.current) return;
       if (op === "muteAll") return;
       set(op === "leave" || op === "cancel" ? undefined : data);
       history.replaceState(null, "", location.pathname + location.search);
     } catch (e) {
+      if (started !== generation.current) return;
       if (op === "cancel") set(undefined);
       if (
         op === "leave" &&
@@ -217,7 +214,8 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
             ready = true;
             attempt = 0;
             statusTo("Connected");
-            set(data.room);
+            // A late presence update must never reopen a meeting after exit.
+            set((current) => (current?.code === code ? data.room : current));
             const poses = { ...usePeers.getState().poses };
             for (const key in poses)
               if (
@@ -308,6 +306,14 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
       if (local && code && room?.aurora) enter(code);
     },
     exitAurora: () => enter(""),
+    closeMeeting: () => {
+      // Drop local presence without deleting membership or shared memories.
+      generation.current++;
+      enter("");
+      set(undefined);
+      warn("");
+      history.replaceState(null, "", location.pathname + location.search);
+    },
     enterParty: (room: Room) => set(room),
     channel,
     id,

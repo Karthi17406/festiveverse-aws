@@ -285,7 +285,10 @@ try {
   await b.getByText("Snow Star · Owned").waitFor();
   await b.reload();
   await click(b, "Continue");
-  await click(b, "Return to Christmas gathering");
+  await b.getByRole("button", { name: "Create Private Room" }).waitFor();
+  assert.equal(await b.getByRole("button", { name: /^Return to / }).count(), 0);
+  await b.getByLabel("Invitation code or link").fill(code);
+  await click(b, "Join Private Room");
   await click(b, "Enter Village");
   await b.setViewportSize({ width: 390, height: 844 });
   const avatar = await b.locator(".profileButton img").boundingBox();

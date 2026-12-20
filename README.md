@@ -21,7 +21,7 @@ No cloud account, credentials or configuration file is needed. The Vite process 
 1. Open the printed localhost URL. Enter and choose Look around as guest for solo play. For multiplayer, create a test account, select a coat and continue. Use distinct test credentials. Password reset codes appear only in the server terminal and expire in ten minutes.
 2. Create a private room and copy its invitation. Open it in a separate browser profile or private window on this computer. Register another account and press Join Private Room. The link fills the invitation code. Localhost invitations do not reach other computers.
 3. Enter Village in each profile. Menu → Activities opens WonderGift, Aurora Club, Frost Arena, Frost Rewards, Christmas Experiences and chat. E opens the corresponding activity at marked destinations. Use Join Celebration from the room lobby for the LiveKit call. The village remains available during calls. Use headphones.
-4. Use Menu → Celebration lobby to copy an invite, leave or sign out. After reopening the site, continue from your saved outfit. Choose Return to in the lobby to resume a current room membership.
+4. Use Menu → Celebration lobby to copy an invite, leave or sign out. After reopening the site, continue from your saved outfit. After leaving a meeting or refreshing, use a valid invitation link or code to rejoin.
 
 ### Sessions
 
