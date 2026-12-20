@@ -1,0 +1,162 @@
+.aurora button.cameraButton {
+  position: fixed;
+  left: 18px;
+  bottom: 22px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(145deg, #a0ffed, #77bffd);
+  color: #0a2639;
+  border-radius: 50%;
+  box-shadow: 0 0 22px #7cefe855;
+  pointer-events: auto;
+  z-index: 3;
+}
+.cameraButton svg {
+  width: 24px;
+  height: 24px;
+}
+.aurora .booth,
+.photoNotice {
+  position: fixed;
+  pointer-events: auto;
+  z-index: 5;
+  width: min(448px, 95vw);
+  border: 1px solid #96d4ec66;
+  border-radius: 20px;
+  box-shadow: 0 12px 54px #01041773;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 14px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.aurora .booth {
+  right: 12px;
+  top: 12px;
+  max-height: calc(100dvh - 116px);
+}
+.aurora .booth h2 {
+  font-size: 21px;
+}
+.aurora:has(.booth) > .clubPanel {
+  visibility: hidden;
+}
+.aurora .booth label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 4px 0;
+}
+.aurora .booth p,
+.aurora .booth small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.aurora .booth .effects,
+.booth .lens {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 5px 0;
+}
+.aurora .booth .lens label {
+  display: grid;
+  flex: 1;
+  min-width: 72px;
+}
+.booth input[type="range"] {
+  width: 100%;
+  padding: 0;
+  accent-color: #67d8c6;
+}
+.booth img,
+.booth canvas,
+.photoGallery img {
+  width: 100%;
+  display: block;
+  border-radius: 12px;
+  background: #071025;
+}
+.photoNotice {
+  top: 12px;
+  left: 50%;
+  translate: -50%;
+  width: min(330px, 92vw);
+  text-align: center;
+  background: #0c1936f5;
+  color: white;
+  z-index: 8;
+}
+.photoNotice strong {
+  display: block;
+  font-size: 19px;
+}
+.clubShell.photoGallery {
+  z-index: 10060;
+  pointer-events: auto;
+}
+.photoGallery .clubPanel {
+  width: min(850px, 96vw);
+}
+.photoGallery img {
+  max-height: 54dvh;
+  object-fit: contain;
+}
+.photoGallery button {
+  margin-right: 6px;
+}
+.photoGallery article {
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .aurora button.cameraButton {
+    left: 10px;
+    bottom: 116px;
+    width: 43px;
+    height: 43px;
+  }
+  .aurora .booth {
+    right: 2vw;
+    width: 96vw;
+    top: 6px;
+    max-height: 58dvh;
+  }
+  .aurora .booth canvas {
+    max-height: 24dvh;
+    object-fit: contain;
+  }
+  .photoNotice {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  main:has(.booth) .celebration.auroraCall {
+    max-height: 25dvh;
+    bottom: 14dvh;
+  }
+}
+@media (min-width: 901px) {
+  main:has(.booth) .celebration.auroraCall {
+    max-width: calc(100vw - 490px);
+  }
+}
+.aurora .trackingLight {
+  position: absolute;
+  bottom: 100%;
+  color: white;
+  background: #97443b;
+  padding: 4px 9px;
+  border-radius: 12px;
+}
+.clubShell.photoBanner {
+  z-index: 9000;
+  pointer-events: none;
+  background: transparent;
+}
+.photoBanner .photoNotice {
+  pointer-events: auto;
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "starter-bells",
+    "name": "Jingle Bells · Polar House",
+    "duration": 62.857142857142854
+  },
+  {
+    "id": "starter-joy",
+    "name": "Ode to Joy · Northern Lights",
+    "duration": 66
+  },
+  {
+    "id": "starter-holly",
+    "name": "Deck the Halls · Holly Disco",
+    "duration": 60
+  },
+  {
+    "id": "starter-elise",
+    "name": "Für Elise · Midnight Pulse",
+    "duration": 68.27587301587302
+  },
+  {
+    "id": "starter-star",
+    "name": "Twinkle Twinkle · Starlight Bounce",
+    "duration": 72
+  }
+]

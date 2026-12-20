@@ -1,0 +1,130 @@
+.inviteShell {
+  z-index: 10000;
+}
+.ivToast {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 8000;
+  color: #f1f6ff;
+  background: #13263a;
+  border: 1px solid #ffffff24;
+  border-radius: 16px;
+  width: min(352px, 94vw);
+  padding: 14px;
+  box-shadow: 0 10px 40px #07122147;
+  font: 600 13px Manrope;
+  text-align: left;
+}
+.ivToast > button {
+  float: right;
+  height: 28px;
+  width: 28px;
+}
+.ivLine,
+.ivFilters,
+.clubShell .ivStart {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 7px 0;
+}
+.ivLine > span:not(.ivFace),
+.ivLine input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ivLine input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #3ba990;
+}
+.ivFilters,
+.clubShell .ivStart {
+  flex-wrap: wrap;
+}
+.ivStart label {
+  width: 100%;
+  text-align: left;
+}
+.clubShell .ivFilters button {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 6px 9px;
+}
+.ivItem {
+  margin: 9px 0;
+  padding: 9px;
+  border-radius: 13px;
+  background: #829cc01a;
+  text-align: left;
+}
+.ivItem small,
+.ivPeople small {
+  display: block;
+  opacity: 0.8;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.ivPeople {
+  max-height: 26dvh;
+  overflow: auto;
+  text-align: left;
+}
+.ivPeople label {
+  padding: 6px;
+  cursor: pointer;
+}
+.ivPeople label:hover {
+  background: #89a0ba22;
+}
+.ivLine :is(img.ivFace, span.ivFace, img.ivCover) {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #176259;
+  color: white;
+  object-fit: cover;
+}
+.ivLine img.ivCover {
+  border-radius: 8px;
+  width: 48px;
+  height: 48px;
+}
+.ivToast .ivLine button,
+.hud .wonder .ivLine button {
+  width: auto;
+  height: auto;
+  padding: 9px;
+  font-size: 12px;
+}
+.ivToast button.accent {
+  color: #112335;
+  background: #92e4cd;
+}
+.ivPicker select {
+  max-width: 100%;
+}
+@media (prefers-color-scheme: light) {
+  .inviteShell {
+    --bg: #f7f9fc;
+    --ink: #13263a;
+    --mint: #87dac9;
+  }
+}
+.ivToast {
+  pointer-events: auto;
+}
+.ivToast small {
+  color: inherit;
+}
+.clubShell:has(.clubStage) .ivToast {
+  top: 12px;
+  bottom: auto;
+}
+.ivStart input[type="checkbox"] {
+  width: auto;
+}

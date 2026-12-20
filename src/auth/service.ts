@@ -10,7 +10,30 @@ export type Profile = import("./cognito").Profile & {
 };
 const cloud = import.meta.env.VITE_BACKEND === "aws";
 const remote = () => import("./cognito");
-const key = "festiveverse-local";
+let access = "",
+  expires = 0,
+  owner = "";
+let pending: Promise<Profile | null> | undefined;
+let generation = 0;
+function accept(
+  data: {
+    user: Profile;
+    access: string;
+    expires: number;
+    serverTime: number;
+  } | null,
+) {
+  if (!data || (owner && data.user.id !== owner)) {
+    access = "";
+    expires = 0;
+    if (owner) window.dispatchEvent(new Event("session-ended"));
+    return null;
+  }
+  owner = data.user.id;
+  access = data.access;
+  expires = Date.now() + (data.expires - data.serverTime) * 1000;
+  return data.user;
+}
 export const configured =
   !cloud ||
   !!(
@@ -22,8 +45,9 @@ async function call(op: string, fields: Record<string, unknown> = {}) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: sessionStorage.getItem(key) || "",
+      Authorization: access,
     },
+    signal: AbortSignal.timeout(12000),
     body: JSON.stringify({ op, ...fields }),
   });
   const data = await response.json();
@@ -31,30 +55,35 @@ async function call(op: string, fields: Record<string, unknown> = {}) {
   return data;
 }
 export async function session(): Promise<Profile | null> {
-  return cloud
-    ? (await remote()).session()
-    : sessionStorage.getItem(key)
-      ? call("session")
-      : null;
+  if (cloud) return (await remote()).session();
+  const current = generation;
+  return (pending ??= call("session")
+    .then((data) => (current === generation ? accept(data) : null))
+    .finally(() => {
+      if (current === generation) pending = undefined;
+    }));
 }
 export async function identityToken() {
-  return cloud
-    ? (await remote()).identityToken()
-    : sessionStorage.getItem(key) || "";
+  if (cloud) return (await remote()).identityToken();
+  if (!owner) throw Error("Sign in first.");
+  if (Date.now() + 5000 >= expires) await session();
+  if (!access) throw Error("Session expired.");
+  return access;
 }
 export async function login(
   email: string,
   password: string,
 ): Promise<Profile | null> {
   if (cloud) return (await remote()).login(email, password);
-  const { user, token } = await call("login", { email, password });
-  sessionStorage.setItem(key, token);
-  return user;
+  const data = await call("login", { email, password });
+  generation++;
+  pending = undefined;
+  return accept(data);
 }
 export const availability = (username: string) =>
   call("availability", { username });
 export const completeProfile = (username: string): Promise<Profile> =>
-  call("completeProfile", { username });
+  identityToken().then(() => call("completeProfile", { username }));
 export async function register(
   email: string,
   password: string,
@@ -68,11 +97,11 @@ export async function register(
 }
 export async function logout() {
   if (cloud) return (await remote()).logout();
-  try {
-    await call("logout");
-  } finally {
-    sessionStorage.removeItem(key);
-  }
+  generation++;
+  pending = undefined;
+  await call("logout", { id: owner });
+  access = owner = "";
+  expires = 0;
 }
 export async function requestReset(email: string) {
   return cloud

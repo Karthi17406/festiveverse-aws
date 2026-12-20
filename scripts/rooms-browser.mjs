@@ -44,6 +44,7 @@ async function player(name, invite = "") {
   );
   await p.route("**/local/rooms", async (route) => {
     const body = route.request().postDataJSON();
+    if (body.op === "memberships") return route.fulfill({json:[]});
     if (body.op === "wonder") {
       if (body.code && items.has("room:" + body.code))
         database.put(items.get("room:" + body.code));
@@ -80,7 +81,6 @@ async function player(name, invite = "") {
     });
   });
   await p.goto("http://127.0.0.1:5173/" + invite);
-  await p.click(".enter");
   await p.click("text=Continue");
   return p;
 }

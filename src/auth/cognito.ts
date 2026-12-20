@@ -1,17 +1,16 @@
 import { Amplify } from "aws-amplify";
 import {
   signUp,
+  autoSignIn,
   signIn,
   confirmSignUp,
   resendSignUpCode,
   resetPassword,
   confirmResetPassword,
   fetchAuthSession,
+  fetchUserAttributes,
   signOut,
 } from "aws-amplify/auth";
-import { cognitoUserPoolsTokenProvider } from "aws-amplify/auth/cognito";
-import { sessionStorage as tabStorage } from "aws-amplify/utils";
-
 const userPoolId = import.meta.env.VITE_COGNITO_USER_POOL_ID?.trim();
 const userPoolClientId = import.meta.env.VITE_COGNITO_CLIENT_ID?.trim();
 export const configured = Boolean(
@@ -24,7 +23,6 @@ if (configured) {
       Cognito: { userPoolId, userPoolClientId, loginWith: { email: true } },
     },
   });
-  cognitoUserPoolsTokenProvider.setKeyValueStorage(tabStorage);
 }
 export type Profile = { id: string; name: string; email: string };
 export async function session(): Promise<Profile | null> {
@@ -37,11 +35,20 @@ export async function session(): Promise<Profile | null> {
     Number(tokens.accessToken.payload.exp) * 1000 <= Date.now()
   )
     return null;
-  return {
-    id: claims.sub,
-    name: String(claims.name || "Explorer"),
-    email: String(claims.email || ""),
-  };
+  try {
+    const attributes = await fetchUserAttributes();
+    if (attributes.sub !== claims.sub || attributes.email_verified !== "true")
+      return null;
+    return {
+      id: claims.sub,
+      name: attributes.name || "Explorer",
+      email: attributes.email || "",
+    };
+  } catch (error) {
+    if (error instanceof Error && error.name === "NotAuthorizedException")
+      return null;
+    throw error;
+  }
 }
 export async function register(
   username: string,
@@ -51,7 +58,7 @@ export async function register(
   const result = await signUp({
     username,
     password,
-    options: { userAttributes: { email: username, name } },
+    options: { autoSignIn: true, userAttributes: { email: username, name } },
   });
   return result.isSignUpComplete;
 }
@@ -70,8 +77,17 @@ export async function login(username: string, password: string) {
   if (!user) throw Error("Unable to restore your session. Please try again.");
   return user;
 }
-export const verify = (username: string, confirmationCode: string) =>
-  confirmSignUp({ username, confirmationCode });
+export async function verify(username: string, confirmationCode: string) {
+  const result = await confirmSignUp({ username, confirmationCode });
+  if (result.nextStep.signUpStep === "COMPLETE_AUTO_SIGN_IN") {
+    try {
+      if ((await autoSignIn()).isSignedIn) return await session();
+    } catch {
+      /* Confirmation succeeded; manual sign-in remains available. */
+    }
+  }
+  return null;
+}
 export const resend = (username: string) => resendSignUpCode({ username });
 export const requestReset = (username: string) => resetPassword({ username });
 export const reset = (

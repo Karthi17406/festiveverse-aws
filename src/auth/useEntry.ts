@@ -13,10 +13,36 @@ type Page =
   | "guest";
 export function useEntry() {
   const [viewing, viewProfile] = useState<string>();
-  const [page, show] = useState<Page>("title"),
+  const [page, show] = useState<Page>("checking"),
     [profile, set] = useState<Profile | null>(null),
     [coat, change] = useState<Coat>("Evergreen"),
     [message, warn] = useState("");
+  useEffect(() => {
+    const ended = () => location.replace(location.pathname + "?signed-out");
+    const sync = (e: StorageEvent) => {
+      if (e.key === "fv-signout") ended();
+      if (e.key === "fv-signin") location.reload();
+    };
+    const resume = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", resume);
+    window.addEventListener("storage", sync);
+    window.addEventListener("session-ended", ended);
+    const signedOut = location.search === "?signed-out";
+    if (signedOut) history.replaceState(null, "", location.pathname);
+    try {
+      sessionStorage.removeItem("festiveverse-local");
+    } catch {
+      /* Storage disabled */
+    }
+    void open(signedOut ? "avatar" : "startup");
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("session-ended", ended);
+      window.removeEventListener("pageshow", resume);
+    };
+  }, []);
   function login(user: Profile) {
     change(user.coat ?? "Evergreen");
     set(user);
@@ -30,10 +56,11 @@ export function useEntry() {
     warn(text);
     show("account");
   }
-  async function open(destination: "avatar" | "game") {
+  async function open(destination: "startup" | "avatar" | "game") {
     show("checking");
     try {
       const user = await session();
+      if (!user && destination === "startup") return show("title");
       if (!user) return clear(profile ? "Session expired. Sign in again." : "");
       if (
         !user.needsProfile &&
@@ -44,6 +71,11 @@ export function useEntry() {
         show("game");
       } else login(user);
     } catch {
+      if (profile) {
+        warn("Unable to connect. Try again.");
+        show("avatar");
+        return;
+      }
       clear(
         "Could not restore your session. Check your connection and retry from the title.",
       );
@@ -67,9 +99,15 @@ export function useEntry() {
     show("checking");
     try {
       await logout();
-      clear();
+      try {
+        localStorage.setItem("fv-signout", String(Date.now()));
+      } catch {
+        /* Other tabs revalidate on focus */
+      }
+      location.replace(location.pathname + "?signed-out");
     } catch {
-      clear("Sign out failed. Close this tab to clear the local session.");
+      warn("Could not sign out. Check your connection and retry.");
+      show("avatar");
     }
   }
   useEffect(() => {
@@ -83,9 +121,9 @@ export function useEntry() {
           return;
         }
       } catch {
-        /* Fail closed on refresh errors. */
+        return; // A transport failure does not prove revocation.
       }
-      if (active) clear("Session unavailable. Sign in again.");
+      if (active) location.replace(location.pathname + "?signed-out");
     }
     const timer = setInterval(validate, 30000);
     window.addEventListener("focus", validate);

@@ -72,6 +72,14 @@ export function volume(channel: Channel, value: number) {
   if (sound)
     sound[channel].gain.setTargetAtTime(value, sound.ctx.currentTime, 0.035);
 }
+export function quietVillage() {
+  const ctx = sound?.ctx;
+  if (ctx?.state !== "running") return;
+  void ctx.suspend();
+  return () => {
+    void ctx.resume();
+  };
+}
 export async function toggleSound() {
   if (!sound) {
     sound = setup();

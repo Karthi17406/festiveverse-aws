@@ -59,9 +59,6 @@ async function account(name, invite = "") {
   await p.fill("[name=email]", randomUUID() + "@example.test");
   await p.fill("[name=password]", pass);
   await p.click(".primary");
-  await p.waitForSelector("text=Account created.");
-  await p.fill("[name=password]", pass);
-  await p.click(".primary");
   if (name === "Alex") await click(p, "Cranberry");
   await click(p, "Continue");
   await click(p, invite ? "Join Private Room" : "Create Private Room");
@@ -212,7 +209,7 @@ try {
     await b.waitForFunction(
       () =>
         document.querySelectorAll("[data-player]").length === 5 &&
-        document.body.innerText.includes("connected · 5/5"),
+        document.body.innerText.includes("connected · 5/6"),
     );
     console.log("LiveKit signal reconnected to five-member room");
     await click(b, "Explore village");

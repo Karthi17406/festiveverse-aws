@@ -1,4 +1,11 @@
 import {
+  Inbox,
+  Discovery,
+  Privacy,
+  useInvites,
+  markInvitesRead,
+} from "../clubs/Invites";
+import {
   Bell,
   BellOff,
   Check,
@@ -91,6 +98,8 @@ export function ProfilePanel({
     [draft, edit] = useState<Profile>(),
     [loading, wait] = useState(false);
   const [photoError, report] = useState("");
+  const invites = useInvites((s) => s.items.length);
+  const active = useInvites((s) => s.active);
   const p = n.viewed;
   async function visit(id: string) {
     wait(true);
@@ -134,6 +143,11 @@ export function ProfilePanel({
             {a.name}
             <small>
               @{a.username} · {a.private ? "Private" : "Public"}
+              {active.some((p) => p.host.id === a.id)
+                ? " · Hosting a Party"
+                : active.some((p) => p.attending.some((m) => m.id === a.id))
+                  ? " · At a party"
+                  : ""}
             </small>
           </span>
         </button>
@@ -155,6 +169,12 @@ export function ProfilePanel({
     const today = new Date().toDateString();
     return (
       <>
+        {notifications && (
+          <>
+            <Inbox />
+            <Privacy />
+          </>
+        )}
         <div className="feedTools">
           {notifications && (
             <>
@@ -168,7 +188,10 @@ export function ProfilePanel({
               <button
                 title="Mark all read"
                 aria-label="Mark all read"
-                onClick={() => run("seen", { all: true })}
+                onClick={() => {
+                  markInvitesRead();
+                  void run("seen", { all: true });
+                }}
               >
                 <CheckCheck size={18} />
               </button>
@@ -178,7 +201,7 @@ export function ProfilePanel({
             <RefreshCw size={16} />
           </button>
         </div>
-        {!events.length && (
+        {!events.length && (!notifications || !invites) && (
           <p>
             {notifications
               ? "You’re all caught up."
@@ -395,6 +418,7 @@ export function ProfilePanel({
         </article>
       ) : (
         <article className="memberProfileCard">
+          <Discovery profile={p.id} />
           <div className="profileHero">
             <Avatar person={p} />
             <div className="profileDetails">

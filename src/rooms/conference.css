@@ -425,3 +425,40 @@
     transition: none !important;
   }
 }
+
+.studio .endMeeting {
+  background: #a62841;
+  color: white;
+}
+.call-summary time {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.call-summary meter {
+  width: 66px;
+}
+.celebration:not(.floating)
+  .studio
+  .stage-content:not(.sharing)
+  .group-tiles:has([data-pinned="true"]) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.celebration:not(.floating)
+  .studio
+  .stage-content:not(.sharing)
+  .group-tiles:has([data-pinned="true"])
+  figure[data-pinned] {
+  grid-column: span 1;
+  height: clamp(90px, 14dvh, 140px);
+}
+.celebration:not(.floating)
+  .studio
+  .stage-content:not(.sharing)
+  .group-tiles:has([data-pinned="true"])
+  figure[data-pinned="true"] {
+  grid-column: 1 / -1;
+  order: -1;
+  height: clamp(215px, 46dvh, 620px);
+  border-color: var(--gold);
+}

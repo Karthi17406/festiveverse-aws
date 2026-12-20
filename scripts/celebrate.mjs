@@ -5,6 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "vite";
 import { setTimeout as pause } from "node:timers/promises";
+const testing = process.argv.includes("--test-photos");
+const dev = process.argv.includes("--dev");
+const port = testing ? 7980 : dev ? 7890 : 7880;
 const dir = mkdtempSync(join(tmpdir(), "festiveverse-"));
 const path = join(dir, "livekit.yaml");
 const key = randomBytes(16).toString("hex"),
@@ -12,16 +15,16 @@ const key = randomBytes(16).toString("hex"),
 writeFileSync(
   path,
   JSON.stringify({
-    port: 7880,
+    port,
     bind_addresses: ["127.0.0.1"],
     rtc: {
       node_ip: "127.0.0.1",
       use_external_ip: false,
       enable_loopback_candidate: true,
-      tcp_port: 7881,
-      udp_port: 7882,
+      tcp_port: port + 1,
+      udp_port: port + 2,
     },
-    room: { auto_create: false, max_participants: 5 },
+    room: { auto_create: false, max_participants: 6 },
     keys: { [key]: secret },
   }),
   { mode: 0o600 },
@@ -49,10 +52,10 @@ try {
     await pause(200);
     if (failed || i === 49)
       throw Error(
-        "LiveKit startup failed. Check livekit-server on PATH and ports 7880–7882.",
+        `LiveKit startup failed. Check livekit-server on PATH and ports ${port}–${port + 2}.`,
       );
     if (
-      await fetch("http://127.0.0.1:7880/").then(
+      await fetch("http://127.0.0.1:" + port + "/").then(
         (r) => r.ok,
         () => false,
       )
@@ -64,15 +67,28 @@ try {
     VITE_MEDIA_PROVIDER: "livekit",
     LIVEKIT_API_KEY: key,
     LIVEKIT_API_SECRET: secret,
-    LIVEKIT_URL: "ws://127.0.0.1:7880",
+    LIVEKIT_URL: "ws://127.0.0.1:" + port,
   });
+  if (testing) process.env.FV_DATABASE = ":memory:";
   server = await createServer({
-    server: { host: "127.0.0.1", port: 5190, strictPort: true },
+    server: {
+      host: "127.0.0.1",
+      port: testing ? 5290 : dev ? 5173 : 5190,
+      strictPort: true,
+    },
   });
   await server.listen();
   server.printUrls();
   child.on("exit", () => process.exit(1));
+  if (testing) {
+    try {
+      await import("./photos-browser.mjs");
+    } finally {
+      await server.close();
+    }
+    process.exit(0);
+  }
 } catch (e) {
-  console.error(e.message);
+  console.error(e);
   process.exit(1);
 }

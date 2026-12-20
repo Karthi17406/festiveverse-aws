@@ -67,7 +67,6 @@ try {
   await server.close();
   server = await start();
   await p.goto(server.resolvedUrls.local[0]);
-  await p.click(".enter");
   await click("Open my profile");
   await p.getByText("@winter_walker", { exact: true }).waitFor();
   await p.getByText("Winter walker", { exact: true }).waitFor();

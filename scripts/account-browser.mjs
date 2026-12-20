@@ -63,7 +63,7 @@ try {
   await p.screenshot({ path: "/tmp/wardrobe.png" });
   await click("Continue");
   await p.getByRole("button", { name: "Create Private Room" }).waitFor();
-  await enter();
+  await p.reload();
   await p.waitForSelector(".preview canvas");
   await click("Continue");
   await p.getByRole("button", { name: "Create Private Room" }).waitFor();

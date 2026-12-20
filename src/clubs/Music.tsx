@@ -3,10 +3,12 @@ import { identityToken } from "../auth/service";
 import { thumbnail } from "../auth/thumbnail";
 import { api, type Club, type Run } from "./Clubs";
 export type Track = {
+  starterUrl?: string;
   id: string;
   name: string;
   by: string;
   owner: string;
+  picture?: string;
   duration: number;
   artist: string;
   art: string;
@@ -33,12 +35,19 @@ export type AudioState = {
   wall?: Track[];
 };
 export function useFile(key?: string, club?: string) {
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const reconnect = () => retry((n) => n + 1);
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, []);
   const [src, set] = useState("");
   useEffect(() => {
     set("");
     if (!key) return;
     const controller = new AbortController();
-    let url = "";
+    let url = "",
+      timer = 0;
     void (async () => {
       const { url: path } = await api("ticket", { key, club });
       const res = await fetch(path, {
@@ -53,22 +62,28 @@ export function useFile(key?: string, club?: string) {
         set(url);
       }
     })().catch(() => {
-      if (!controller.signal.aborted) set("error");
+      if (!controller.signal.aborted) {
+        set("error");
+        timer = window.setTimeout(() => retry((n) => n + 1), 5000);
+      }
     });
     return () => {
+      clearTimeout(timer);
       controller.abort();
       URL.revokeObjectURL(url);
     };
-  }, [key, club]);
+  }, [key, club, attempt]);
   return src;
 }
 export function Upload({
   room,
+  aurora,
   done,
   replace,
   snapshot,
 }: {
   room?: string;
+  aurora?: string;
   done: () => void;
   replace?: string;
   snapshot?: File;
@@ -84,6 +99,18 @@ export function Upload({
           f = snapshot || (d.get("file") as File);
         wait(true);
         try {
+          if (
+            aurora &&
+            ![
+              "audio/mpeg",
+              "audio/wav",
+              "audio/x-wav",
+              "audio/mp4",
+              "audio/x-m4a",
+              "audio/mp3",
+            ].includes(f.type)
+          )
+            throw Error("Choose MP3, WAV or M4A audio");
           if (!f.size || f.size > 33554432)
             throw Error("Choose a file up to 32 MB");
           let duration = 0;
@@ -128,21 +155,26 @@ export function Upload({
             artist: d.get("artist"),
             duration,
             club: room,
+            aurora,
             replace,
             art: art?.size ? await thumbnail(art) : "",
             rights: d.has("rights"),
           };
           const xhr = new XMLHttpRequest();
           xhr.open("POST", "/local/upload");
+          xhr.timeout = 120000;
+          xhr.responseType = "json";
           xhr.setRequestHeader("Authorization", await identityToken());
           await new Promise<void>((ok, no) => {
             xhr.upload.onprogress = (e) =>
               set(Math.round((100 * e.loaded) / e.total) + "%");
+            xhr.ontimeout = () =>
+              no(Error("Upload timed out. Check your connection."));
             xhr.onerror = () => no(Error("Upload interrupted"));
             xhr.onload = () =>
               xhr.status === 200
                 ? ok()
-                : no(Error(JSON.parse(xhr.responseText).error));
+                : no(Error(xhr.response?.error || "Upload failed"));
             xhr.send(new Blob([JSON.stringify(meta) + "\n", f]));
           });
           set("Uploaded");
@@ -175,23 +207,27 @@ export function Upload({
       {!room && (
         <>
           <input name="artist" maxLength={64} placeholder="Artist" />
-          <label>
-            Artwork
-            <input type="file" accept="image/*" name="art" />
-          </label>
+          {!aurora && (
+            <label>
+              Artwork
+              <input type="file" accept="image/*" name="art" />
+            </label>
+          )}
           <label>
             <input required type="checkbox" name="rights" /> I own or have
             permission to upload this music
           </label>
         </>
       )}
-      <button disabled={busy}>{replace ? "Replace" : "Upload"}</button>
-      {status}
+      <button disabled={busy}>
+        {replace ? "Replace" : aurora ? "Upload song" : "Upload"}
+      </button>
+      <span role="status">{status}</span>
     </form>
   );
 }
 type Props = { c: Club; run: Run; id: string };
-const stamp = (s: number) =>
+export const stamp = (s: number) =>
   Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 export function Player({
   c,
@@ -200,22 +236,39 @@ export function Player({
   video = false,
 }: { video?: boolean } & Props) {
   const p = video ? c.watch : c.player,
-    src = useFile(p?.key, c.id),
+    m = (video ? c.wall : c.tracks)?.find((m) => m.id === p?.key),
+    privateSrc = useFile(m?.starterUrl ? undefined : p?.key, c.id),
+    src = m?.starterUrl || privateSrc,
     ref = useRef<HTMLVideoElement>(null);
+  const [scrub, preview] = useState<number>();
+  const dragging = useRef(false);
   const [pos, seek] = useState(0),
     [blocked, ask] = useState(false);
-  const m = (video ? c.wall : c.tracks)?.find((m) => m.id === p?.key);
-  const control = video || !c.dj || c.dj === id;
+
+  const linked = c.id.startsWith("aurora:");
+  const control =
+    !c.temporary &&
+    (video || !c.dj || c.dj === id || (linked && c.owner === id));
+  const [muted, mute] = useState(false);
+  const [volume, level] = useState(1);
+  useEffect(() => {
+    if (ref.current) ref.current.volume = volume;
+  }, [volume, src]);
   useEffect(() => {
     const el = ref.current;
     if (!el || !m || !p || !src || src === "error") return;
+    const received = performance.now();
     function sync() {
       if (!el || !p || !m) return;
       const target = Math.min(
         m.duration,
-        p.position + (p.playing ? Math.max(0, c.now - p.at) / 1000 : 0),
+        p.position +
+          (p.playing
+            ? Math.max(0, c.now + performance.now() - received - p.at) / 1000
+            : 0),
       );
-      if (Math.abs(el.currentTime - target) > 0.55) el.currentTime = target;
+      if (Math.abs(el.currentTime - target) > (p.playing ? 0.45 : 0.05))
+        el.currentTime = target;
       if (!p.playing) el.pause();
       else if (el.paused && !el.ended)
         void el.play().then(
@@ -226,10 +279,14 @@ export function Player({
     sync();
     el.addEventListener("loadedmetadata", sync);
     return () => el.removeEventListener("loadedmetadata", sync);
-  }, [c.now, src]);
+  }, [c.now, src, p?.rev]);
   if (!p || !m) return null;
   function command(body: object) {
-    void run(video ? "watch" : "play", { ...p, position: pos, ...body });
+    void run(video ? "watch" : "play", {
+      ...p,
+      position: ref.current?.currentTime ?? pos,
+      ...body,
+    });
   }
   function next() {
     const tracks = c.tracks;
@@ -249,13 +306,14 @@ export function Player({
         "Media unavailable"
       ) : (
         <video
+          muted={muted}
           playsInline
           hidden={!video}
           ref={ref}
           src={src || undefined}
           onTimeUpdate={(e) => seek(e.currentTarget.currentTime)}
           onEnded={() => {
-            if (!control) return;
+            if (!control || linked) return;
             if (p.repeat) command({ position: 0 });
             else if (!video) next();
             else command({ playing: false });
@@ -263,7 +321,14 @@ export function Player({
         />
       )}
       {blocked && (
-        <button onClick={() => ref.current?.play().then(() => ask(false))}>
+        <button
+          onClick={() =>
+            ref.current?.play().then(
+              () => ask(false),
+              () => ask(true),
+            )
+          }
+        >
           Join playback
         </button>
       )}
@@ -279,46 +344,83 @@ export function Player({
           type="range"
           disabled={!control}
           max={m.duration}
-          value={pos}
-          onChange={(e) => command({ position: +e.target.value })}
+          value={scrub ?? pos}
+          onPointerDown={(e) => {
+            dragging.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerCancel={() => {
+            dragging.current = false;
+            preview(undefined);
+          }}
+          onPointerUp={(e) => {
+            if (dragging.current) command({ position: +e.currentTarget.value });
+            dragging.current = false;
+            preview(undefined);
+          }}
+          onChange={(e) =>
+            dragging.current
+              ? preview(+e.target.value)
+              : command({ position: +e.target.value })
+          }
         />
-        {stamp(pos)}
+        {stamp(scrub ?? pos)}
       </div>
       <div className="clubLine">
         <button
           onClick={() => {
-            if (ref.current) ref.current.muted = !ref.current.muted;
+            mute(!muted);
           }}
         >
-          Mute
+          {muted ? "Unmute" : "Mute"}
         </button>
         <input
           type="range"
           aria-label="Media volume"
-          defaultValue={1}
+          value={volume}
           step=".01"
           max={1}
           onChange={(e) => {
-            if (ref.current) ref.current.volume = +e.target.value;
+            level(+e.target.value);
           }}
         />
         {control && !video && (
           <>
-            <button onClick={next}>Skip</button>
-            <button
-              aria-label="Repeat"
-              aria-pressed={!!p.repeat}
-              onClick={() => command({ repeat: !p.repeat })}
-            >
-              ↻
-            </button>
-            <button
-              aria-label="Shuffle"
-              aria-pressed={!!p.shuffle}
-              onClick={() => command({ shuffle: !p.shuffle })}
-            >
-              ⤨
-            </button>
+            {linked && (
+              <button
+                onClick={() =>
+                  command({
+                    key: c.tracks[
+                      (c.tracks.indexOf(m) + c.tracks.length - 1) %
+                        c.tracks.length
+                    ].id,
+                    position: 0,
+                    playing: true,
+                  })
+                }
+              >
+                Previous
+              </button>
+            )}
+            <button onClick={next}>{linked ? "Next" : "Skip"}</button>
+            {!linked && (
+              <>
+                <button
+                  aria-label="Repeat"
+                  aria-pressed={!!p.repeat}
+                  onClick={() => command({ repeat: !p.repeat })}
+                >
+                  ↻
+                </button>
+                <button
+                  aria-label="Shuffle"
+                  aria-pressed={!!p.shuffle}
+                  onClick={() => command({ shuffle: !p.shuffle })}
+                >
+                  ⤨
+                </button>
+              </>
+            )}
           </>
         )}
       </div>
@@ -422,21 +524,25 @@ export function Music({ c, run, id }: Props) {
   const [query, search] = useState("");
   return (
     <>
-      <Library c={c} run={run} />
-      <label>
-        DJ{" "}
-        <select
-          value={c.dj || ""}
-          onChange={(e) => run("dj", { target: e.target.value })}
-        >
-          <option value="">Everyone</option>
-          {c.members.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!c.temporary && (
+        <>
+          <Library c={c} run={run} />
+          <label>
+            DJ{" "}
+            <select
+              value={c.dj || ""}
+              onChange={(e) => run("dj", { target: e.target.value })}
+            >
+              <option value="">Everyone</option>
+              {c.members.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
       <p>
         Up next ·{" "}
         {c.queue
@@ -456,7 +562,7 @@ export function Music({ c, run, id }: Props) {
           <div className="clubCard" key={m.id}>
             {m.art && <img src={m.art} alt="" />}
             <button
-              disabled={!!c.dj && c.dj !== id}
+              disabled={c.temporary || (!!c.dj && c.dj !== id)}
               onClick={() =>
                 run("play", {
                   rev: c.player?.rev || 0,
@@ -471,7 +577,11 @@ export function Music({ c, run, id }: Props) {
                 {m.artist} · {stamp(m.duration)} · @{m.by}
               </small>
             </button>
-            <button onClick={() => run("queue", { key: m.id })}>Request</button>
+            {!c.temporary && (
+              <button onClick={() => run("queue", { key: m.id })}>
+                Request
+              </button>
+            )}
           </div>
         ))}
     </>

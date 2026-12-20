@@ -1,3 +1,4 @@
+import { InviteButton } from "../clubs/Invites";
 import { useState, useEffect } from "react";
 import type { useRooms } from "./useRooms";
 import { panel } from "../world/player";
@@ -103,6 +104,7 @@ export function Activities({
       <small>
         {room.name} · {s.status} · {me?.coins ?? 10} SnowCoins
       </small>
+      <InviteButton club={room.code} room />
       <fieldset disabled={busy}>
         {title === "WonderGift" || title === "Gifts" ? (
           <>
@@ -162,6 +164,17 @@ export function Activities({
           </>
         ) : title === "Aurora Club" ? (
           <>
+            {room.aurora && import.meta.env.VITE_BACKEND !== "aws" && (
+              <button
+                className="auroraEntry"
+                onClick={() => {
+                  panel("");
+                  s.enterAurora();
+                }}
+              >
+                Enter Aurora Club
+              </button>
+            )}
             <p>
               Choose a 30-second dance. Resume to see your moves. Use the music
               control for bells.

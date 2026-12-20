@@ -1,8 +1,15 @@
-import { useState } from "react";
+import { GalleryButton } from "../photos/Memories";
+import { InviteButton } from "../clubs/Invites";
+import { useState, useEffect } from "react";
 import { Gift, KeyRound, Copy } from "lucide-react";
-import { enabled, type useRooms } from "./useRooms";
+import { post, enabled, type useRooms } from "./useRooms";
 function invitation(text: string) {
-  return (text.split("#invite=").pop() || "").trim().toUpperCase();
+  const value =
+    text
+      .trim()
+      .split(/#invite=/i)
+      .pop() || "";
+  return value.replace(/[\s-]/g, "").toUpperCase();
 }
 export function Requests({ state: s }: { state: ReturnType<typeof useRooms> }) {
   if (!s.room?.pending?.length) return null;
@@ -36,9 +43,33 @@ export function Rooms({
   state: ReturnType<typeof useRooms> & { viewProfile?: (id: string) => void };
 }) {
   const { room, request, status, error, busy } = state;
+  const [memberships, list] = useState<{ code: string; name: string }[]>([]);
+  useEffect(() => {
+    if (room || !state.id || import.meta.env.VITE_BACKEND === "aws") return;
+    let active = true;
+    list([]);
+    post("memberships", {})
+      .then((rows) => {
+        if (active && Array.isArray(rows)) list(rows);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [state.id, !!room]);
   const [name, setName] = useState("Christmas gathering"),
-    [code, setCode] = useState(() => invitation(location.hash)),
+    [code, setCode] = useState(() =>
+      /^#invite=/i.test(location.hash) ? invitation(location.hash) : "",
+    ),
     [notice, setNotice] = useState("");
+  const valid = /^(?:[A-F0-9]{24}|[A-F0-9]{48})$/.test(code);
+  useEffect(() => {
+    const update = () => {
+      if (/^#invite=/i.test(location.hash)) setCode(invitation(location.hash));
+    };
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
   return (
     <fieldset disabled={busy}>
       {room?.waiting ? (
@@ -55,6 +86,21 @@ export function Rooms({
       ) : room ? (
         <>
           <h3>{room.name}</h3>
+          {room.aurora && import.meta.env.VITE_BACKEND !== "aws" && (
+            <button className="auroraEntry" onClick={state.enterAurora}>
+              Enter Aurora Club
+            </button>
+          )}
+          {room.aurora &&
+            state.id &&
+            import.meta.env.VITE_BACKEND !== "aws" && (
+              <GalleryButton
+                club={room.aurora}
+                id={state.id}
+                host={room.host === state.id}
+              />
+            )}
+          <InviteButton club={room.code} room />
           <Requests state={state} />
           {room.host === state.id && (
             <div className="invite-tools">
@@ -65,7 +111,7 @@ export function Rooms({
             </div>
           )}
           <p>
-            {status} · {room.members.length}/5
+            {status} · {room.members.length}/6
           </p>
           {room.members.map((m) => (
             <p key={m.id}>
@@ -148,9 +194,14 @@ export function Rooms({
         </>
       ) : (
         <>
+          {memberships.map((m) => (
+            <button key={m.code} onClick={() => request("resume", m.code)}>
+              Return to {m.name}
+            </button>
+          ))}
           <p>
             {enabled
-              ? "Invite up to four friends"
+              ? "Invite up to five friends"
               : "Private rooms · Awaiting AWS setup"}
           </p>
           {enabled && (
@@ -176,13 +227,34 @@ export function Rooms({
               Invitation code or link
               <input
                 value={code}
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={!!code && !valid}
+                onPaste={(e) => {
+                  const text = e.clipboardData.getData("text/plain");
+                  if (!text) return;
+                  e.preventDefault();
+                  setCode(invitation(text));
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (valid) void request("join", code);
+                  }
+                }}
                 onChange={(e) => setCode(invitation(e.target.value))}
               />
             </label>
           )}
+          {enabled && code && !valid && (
+            <small role="alert">
+              Paste the complete invitation link or the 24-character room code.
+              Your entry has {code.length} characters.
+            </small>
+          )}
           <button
             className="visit"
-            disabled={!enabled || !/^(?:[A-F0-9]{24}|[A-F0-9]{48})$/.test(code)}
+            disabled={!enabled || !valid}
             onClick={() => request("join", code)}
           >
             <KeyRound />

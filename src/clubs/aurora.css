@@ -1,0 +1,178 @@
+button.auroraEntry {
+  background: linear-gradient(110deg, #4033a6, #872378 55%, #116677);
+  box-shadow:
+    inset 0 0 0 1px #a5f4eb85,
+    0 4px 18px #562ca645;
+  color: white;
+  font-weight: 800;
+}
+.clubShell.aurora {
+  place-items: start end;
+  background: #111831;
+  pointer-events: auto;
+  overflow: hidden;
+}
+.clubShell.aurora .clubPanel {
+  width: min(354px, 94vw);
+  margin: 16px;
+  max-height: calc(100dvh - 125px);
+  border-radius: 24px;
+  padding: 10px 18px;
+  background: color-mix(in srgb, var(--bg) 91%, transparent);
+  color: var(--ink);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 14px 48px #07092250;
+  scrollbar-width: thin;
+}
+.aurora h2 {
+  font: 600 26px Cinzel;
+  margin: 4px 0;
+  letter-spacing: 0.03em;
+}
+.aurora summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 6px 0;
+}
+.aurora details {
+  border-top: 1px solid #92afc750;
+  padding-top: 7px;
+  margin: 9px 0;
+}
+.aurora .clubCard img,
+.aurora .initial {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #8173c4;
+  color: white;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.aurora .clubCard button:first-of-type {
+  flex: 1;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.aurora .clubMoves {
+  color: white;
+  max-width: 94vw;
+}
+.aurora .clubLine button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.aurora .clubLine {
+  flex-wrap: wrap;
+}
+.aurora .clubLine input {
+  accent-color: #43c6ad;
+}
+.auroraDeck {
+  background: linear-gradient(120deg, #553e94, #193356 70%, #145257);
+  border-radius: 15px;
+  color: white;
+  padding: 10px 13px;
+}
+.auroraDeck > small {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #a3ffef;
+}
+.aurora output {
+  pointer-events: none;
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 22px;
+  background: #140d37de;
+  border-radius: 26px;
+  font-size: 22px;
+  color: white;
+}
+main .celebration.auroraCall,
+main:has(.aurora) > .room-call {
+  z-index: 510;
+  inset: 12px auto auto 12px;
+  transform: none;
+  width: min(530px, calc(100vw - 415px));
+  max-height: 65dvh;
+}
+@media (max-width: 800px) {
+  .clubShell.aurora .clubPanel {
+    margin: 8px auto;
+    width: min(94vw, 440px);
+    max-height: 42dvh;
+    padding: 5px 13px;
+  }
+  .aurora h2 {
+    font-size: 20px;
+  }
+  .aurora .clubMoves button,
+  .aurora .clubMoves select {
+    min-height: 32px;
+    padding: 5px 8px;
+  }
+  .aurora .clubMoves {
+    bottom: 6px;
+  }
+  main .celebration.auroraCall,
+  main:has(.aurora) > .room-call {
+    inset: auto auto 14dvh 3vw;
+    width: 94vw;
+    max-height: 34dvh;
+    overflow: auto;
+  }
+}
+.aurora .clubPanel.compact > :not(:first-child) {
+  display: none;
+}
+.aurora .clubPanel > .clubLine:first-child {
+  position: sticky;
+  top: -10px;
+  background: var(--bg);
+  z-index: 2;
+  border-radius: 14px;
+  padding: 3px;
+}
+.aurora .clubMoves select option {
+  background: #182440;
+}
+.aurora .clubMoves button,
+.aurora .clubMoves select {
+  background: #829fc62e;
+}
+.aurora .clubPanel > .clubLine:first-child button {
+  padding: 7px;
+  font-size: 13px;
+}
+.aurora .clubPanel {
+  overscroll-behavior: contain;
+}
+@media (max-width: 800px) {
+  .aurora .clubPanel > .clubLine:first-child {
+    top: -5px;
+  }
+  .aurora .clubPanel {
+    display: flex;
+    flex-direction: column;
+  }
+  .aurora .clubPanel > .trackList {
+    order: 0;
+  }
+  .aurora .clubPanel > .auroraDeck {
+    order: 1;
+  }
+  .aurora .clubPanel > details:not(.trackList),
+  .aurora .clubPanel > .clubLine:last-child {
+    order: 2;
+  }
+  .aurora .clubPanel > * {
+    flex-shrink: 0;
+  }
+}

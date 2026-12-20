@@ -1,3 +1,4 @@
+import { guest, players, liveParty, playGame } from "./parties.mjs";
 import { personal, playlist, music, detach } from "./clubMedia.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { Rejection } from "./rooms.mjs";
@@ -149,12 +150,48 @@ export function clubs(db, user, b) {
       return { id: c.id };
     }
     const c = get(clean(b.club, 36));
-    ensure(c && mine.ids.includes(c.id) && c.members.some((u) => u.id === id));
+    const permanent =
+      c && mine.ids.includes(c.id) && c.members.some((u) => u.id === id);
+    ensure(c && (permanent || guest(db, c, id)));
+    if (op === "game") {
+      playGame(db, c, id, b);
+      db.put(c);
+      return {};
+    }
+    if (!permanent && op !== "connect") {
+      ensure(op === "read");
+      return {
+        id: c.id,
+        name: c.name,
+        owner: c.owner,
+        theme: c.theme,
+        lights: c.lights,
+        season: c.season,
+        reactive: c.reactive,
+        furniture: c.furniture,
+        partyUntil: c.partyUntil,
+        event: { end: c.event.end, round: c.event.game?.round },
+        temporary: true,
+        invite: { token: "" },
+        pending: [],
+        feed: [],
+        members: players(db, c),
+        tracks: playlist(db, c),
+        player: c.player,
+        queue: c.queue,
+        dj: c.dj,
+        now,
+      };
+    }
     if (op === "connect") return {};
     const owner = c.owner === id;
     if (op === "read")
       return {
         ...c,
+        event: liveParty(c)
+          ? { end: c.event.end, round: c.event.game?.round }
+          : undefined,
+        members: players(db, c),
         tracks: playlist(db, c),
         blocked: undefined,
         pending: owner ? c.pending : [],
@@ -164,27 +201,12 @@ export function clubs(db, user, b) {
       ["rotate", "revoke", "approve", "reject", "remove", "delete"].includes(op)
     )
       ensure(owner);
-    if (op === "send") {
-      const from = db.get("club:" + b.source) || db.get("room:" + b.source);
-      ensure(
-        from &&
-          from.members.some((u) => u.id === id) &&
-          good(c.invite) &&
-          Array.isArray(b.targets) &&
-          b.targets.length <= 50,
-        "Check call participants or invitation settings",
-      );
-      for (const uid of b.targets) {
-        ensure(
-          from.members.some((u) => u.id === uid) && !c.blocked.includes(uid),
-        );
-        const list = index(uid);
-        if (!list.ids.includes(c.id) && !list.inbox.includes(c.invite.token)) {
-          list.inbox = [c.invite.token, ...list.inbox].slice(0, 25);
-          db.put(list);
-        }
-      }
-    } else if (op === "rotate" || op === "revoke") {
+    if (op === "rotate" || op === "revoke") {
+      db.sql
+        .prepare(
+          "UPDATE invitations SET status='revoked' WHERE room=? AND status IN ('pending','requested')",
+        )
+        .run(c.id);
       db.take("invite:" + c.invite.token);
       c.pending = [];
       c.invite = invite(b);
@@ -210,6 +232,11 @@ export function clubs(db, user, b) {
       for (const u of c.members.filter(
         (u) => op === "delete" || u.id === target,
       )) {
+        db.sql
+          .prepare(
+            "UPDATE invitations SET status='revoked' WHERE room=? AND (recipient=? OR (sender=? AND status IN ('pending','requested')))",
+          )
+          .run(c.id, u.id, u.id);
         if (c.dj === u.id) c.dj = null;
         for (const track of playlist(db, c))
           if (track.owner === u.id) detach(c, track.id);
@@ -224,6 +251,11 @@ export function clubs(db, user, b) {
       if (op === "delete") {
         db.sql.prepare("DELETE FROM clubFiles WHERE room=?").run(c.id);
         db.take(c.pk);
+        db.sql
+          .prepare(
+            "UPDATE invitations SET status='revoked' WHERE room=? AND status IN ('pending','requested')",
+          )
+          .run(c.id);
         db.take("invite:" + c.invite.token);
         return {};
       }

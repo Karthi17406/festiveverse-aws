@@ -1,3 +1,4 @@
+import { initParties } from "./parties.mjs";
 import { migrateSocial } from "./social.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
@@ -16,6 +17,7 @@ export function sqlite(
     "PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS records(pk TEXT PRIMARY KEY,rev INTEGER,ttl INTEGER,data TEXT NOT NULL)",
   );
   migrateSocial(db);
+  initParties({ sql: db });
   const read = db.prepare("SELECT data FROM records WHERE pk=?");
   const remove = db.prepare("DELETE FROM records WHERE pk=? RETURNING data");
   const insert = db.prepare("INSERT OR IGNORE INTO records VALUES(?,?,?,?)");

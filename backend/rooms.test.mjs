@@ -53,19 +53,19 @@ test("reject guests, unverified, expired and wrong audience", async () => {
     403,
   );
 });
-test("conditional writes protect fifth seat and transfer host on leave", async () => {
+test("conditional writes protect sixth seat and transfer host on leave", async () => {
   const { request, items } = start();
   const { code, invitation } = await request(user("a"), create);
   const join = { ...create, op: "join", code: invitation.code };
-  for (const id of ["b", "c", "d", "e", "f"])
+  for (const id of ["b", "c", "d", "e", "f", "g"])
     await request(user(id), { ...join, op: "ask" });
   const results = await Promise.allSettled(
-    ["b", "c", "d", "e", "f"].map((target) =>
+    ["b", "c", "d", "e", "f", "g"].map((target) =>
       request(user("a"), { op: "admit", code, target }),
     ),
   );
-  assert.equal(results.filter((r) => r.status === "fulfilled").length, 4);
-  assert.equal((await request(user("b"), join)).members.length, 5);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 5);
+  assert.equal((await request(user("b"), join)).members.length, 6);
   await request(user("a"), { op: "leave", code });
   assert.equal((await request(user("b"), join)).host, "b");
   items.get("room:" + code).ttl = 0;

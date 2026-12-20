@@ -26,7 +26,7 @@ const profile = (u) => ({
 function check(ok, message = "Invalid email or password") {
   if (!ok) throw new Rejection(message);
 }
-export function accounts(db, deliver) {
+export function accounts(db, deliver, lifetime = 30 * 86400) {
   function identity(u) {
     const social = db.sql
       .prepare(
@@ -150,7 +150,7 @@ export function accounts(db, deliver) {
       pk: "login:" + hash(key),
       account: pk,
       version: u.rev,
-      ttl: now() + 86400,
+      ttl: now() + lifetime,
     });
     return {
       token: key,

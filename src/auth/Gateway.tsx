@@ -30,7 +30,11 @@ export function Gateway({ entry }: { entry: ReturnType<typeof useEntry> }) {
             <Snowflake size={17} /> FestiveVerse
           </div>
           {page === "checking" ? (
-            <p role="status">Checking your session…</p>
+            <div role="status" className="restoring">
+              <Snowflake size={40} aria-hidden />
+              <h2>Opening the village</h2>
+              <p>Checking your session…</p>
+            </div>
           ) : !profile ? (
             <Account
               onLogin={login}

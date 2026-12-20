@@ -1,3 +1,4 @@
+import { useInvites } from "../clubs/Invites";
 import {
   ArrowLeft,
   X,
@@ -206,6 +207,7 @@ export function Wonder({
   profile?: boolean;
 }) {
   const { data, busy, error, run, id, unread } = store;
+  const invites = useInvites((s) => s.items.filter((i) => !i.seen).length);
 
   const [tab, show] = useState(
       profile ? "Friends" : mail ? "Messages" : "My Wishlist",
@@ -454,7 +456,7 @@ export function Wonder({
             {Object.entries(sections).map(([t, Icon]) => {
               const count =
                 t === "Notifications"
-                  ? data.social.unread
+                  ? data.social.unread + invites
                   : t === "Messages"
                     ? unread
                     : 0;

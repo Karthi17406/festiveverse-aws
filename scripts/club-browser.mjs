@@ -41,9 +41,7 @@ async function account(name, invite = "") {
   await p.fill("[name=email]", p.email);
   await p.fill("[name=password]", pass);
   await p.click(".primary");
-  await p.waitForSelector("text=Account created.");
-  await p.fill("[name=password]", pass);
-  await p.click(".primary");
+
   await click(p, "Continue");
   return p;
 }
@@ -60,7 +58,15 @@ try {
         const res = await fetch("/local/rooms", {
           method: "POST",
           headers: {
-            Authorization: sessionStorage.getItem("festiveverse-local"),
+            Authorization: (
+              await (
+                await fetch("/local/auth", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ op: "session" }),
+                })
+              ).json()
+            ).access,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ op: "club", action, ...body }),
@@ -72,6 +78,10 @@ try {
   const club = (await read(a, "list")).clubs[0].id;
   const token = (await read(a, "read", { club })).invite.token;
   const b = await account("Holly", "#club=" + token);
+  const robin = (await read(a, "list")).clubs[0].owner;
+  const holly = (await read(b, "read", { op: "wonder" })).owner;
+  await read(a, "follow", { op: "wonder", to: holly });
+  await read(b, "follow", { op: "wonder", to: robin });
   await b.setViewportSize({ width: 390, height: 844 });
   await click(b, "Join club");
   await click(b, "Music");
@@ -191,15 +201,16 @@ try {
     .locator("option")
     .filter({ hasText: "Afterparty" })
     .waitFor({ state: "attached" });
+  await a.locator(".ivPeople label").first().waitFor();
   await click(a, "Select all");
   await click(a, "Send invitations");
   await a.getByText("Invitations sent").waitFor();
   await click(a, "Close invites");
   await click(a, "Leave call");
+  await click(b, "Dismiss invitations");
   await click(b, "Leave call");
   await click(b, "← Clubs");
-  await click(b, "View invitation");
-  await click(b, "Join club");
+  await click(b, "Accept & Join");
   await b.getByRole("heading", { name: "Afterparty" }).waitFor();
   await click(b, "← Clubs");
   await b.getByText("Moonlight", { exact: true }).click();
@@ -220,6 +231,63 @@ try {
   await click(b, "My Clubs");
   await b.getByText("Afterparty", { exact: true }).waitFor();
   console.log("Membership persisted after sign out and sign in");
+  await click(b, "Close clubs");
+  await click(a, "← Clubs");
+  await click(a, "Create club");
+  await a.getByPlaceholder("Club name").fill("Night Sky");
+  await click(a, "Create");
+  await click(a, "Invite Friends");
+  await a.setViewportSize({ width: 390, height: 844 });
+  await click(a, "Start party");
+  await a.getByRole("button", { name: "End party" }).waitFor();
+  await a.getByLabel("Invitation type").selectOption("party");
+  for (const name of [
+    "Followers",
+    "Following",
+    "All friends",
+    "Online",
+    "Mutual",
+  ]) {
+    await click(a, name);
+    await a.locator(".ivPeople label").first().waitFor();
+    assert.equal(await a.locator(".ivPeople label").count(), 1);
+  }
+  await a.getByPlaceholder("Name or username").fill("@holly");
+  await a.locator(".ivPeople input").check();
+  await a.screenshot({ path: "/tmp/fv-invite-mobile.png" });
+  assert(
+    await a
+      .locator(".inviteShell .clubPanel")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  );
+  await click(a, "Send invitations");
+  await click(b, "Accept & Join");
+  await b.getByText(/Party guest/).waitFor();
+  assert.equal(await b.getByRole("button", { name: "Wall" }).count(), 0);
+  await click(b, "Game");
+  await click(b, "Start 20-second round");
+  await b.getByText(/points/).waitFor();
+  await click(a, "End party");
+  await b.getByText(/access denied/).waitFor();
+  assert.equal((await read(b, "list")).clubs.length, 1);
+  console.log("Social filters, temporary access, game and party end OK");
+  await click(a, "Close invitations");
+  await click(a, "Close clubs");
+  await click(b, "Close clubs");
+  await a.setViewportSize({ width: 1280, height: 720 });
+  await click(a, "Create Private Room");
+  await click(a, "Invite Friends");
+  await a.locator(".ivPeople label").first().waitFor();
+  await click(a, "Select all");
+  await click(a, "Send invitations");
+  await click(b, "Accept & Join");
+  await b.locator("main.inside").waitFor();
+  await click(a, "Close invitations");
+  await a.getByRole("button", { name: "Remove Holly" }).waitFor();
+  assert.equal((await read(b, "list")).clubs.length, 1);
+  console.log(
+    "Celebration room host invitation and immediate village entry OK",
+  );
   assert.deepEqual(errors, []);
   console.log("Revocation OK");
 } finally {

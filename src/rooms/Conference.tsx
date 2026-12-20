@@ -20,6 +20,8 @@ import {
   RoomEvent,
 } from "livekit-client";
 import {
+  Pin,
+  PinOff,
   Mic,
   MicOff,
   Video,
@@ -88,6 +90,8 @@ function Reaction({ event }: { event: Member["reaction"] }) {
 }
 function Tile({
   person,
+  pinned,
+  pin,
   member,
   host,
   code,
@@ -95,6 +99,8 @@ function Tile({
   warn,
 }: {
   person: Participant;
+  pinned: boolean;
+  pin: () => void;
   member?: Member;
   host: string;
   code: string;
@@ -123,6 +129,7 @@ function Tile({
       ref={figure}
       className={speaking ? "speaking" : ""}
       data-player={person.identity}
+      data-pinned={pinned}
     >
       {visible ? <VideoTrack trackRef={cam} /> : <Portrait coat={coat} />}
       <div className="flags">
@@ -138,6 +145,13 @@ function Tile({
         {host === person.identity ? " · Host" : ""}
       </figcaption>
       <div className="tile-tools">
+        <button
+          aria-label={(pinned ? "Unpin " : "Pin ") + person.name}
+          aria-pressed={pinned}
+          onClick={pin}
+        >
+          {pinned ? <PinOff /> : <Pin />}
+        </button>
         {visible && document.pictureInPictureEnabled && (
           <button
             aria-label={"Picture in picture " + person.name}
@@ -316,6 +330,29 @@ function Tool({
     </button>
   );
 }
+function Clock({ started }: { started: number }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const elapsed = Math.max(0, Math.floor((now - started) / 1000));
+  return (
+    <time aria-label="Time in meeting">
+      {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
+    </time>
+  );
+}
+function InputMeter({ person }: { person: Participant }) {
+  const ref = useRef<HTMLMeterElement>(null);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (ref.current) ref.current.value = person.audioLevel;
+    }, 100);
+    return () => clearInterval(timer);
+  }, [person]);
+  return <meter aria-label="Microphone level" ref={ref} min={0} max={1} />;
+}
 export function Conference({
   social: s,
   leave,
@@ -391,6 +428,12 @@ export function Conference({
       warn(msg);
     }
   }
+  const [started] = useState(Date.now);
+  const [pin, focus] = useState("");
+  const pinned = people.find((p) => p.identity === pin);
+  useEffect(() => {
+    if (!pinned) focus("");
+  }, [pinned]);
   const share = shares[0];
   const host = r.host === s.id;
   return (
@@ -399,8 +442,10 @@ export function Conference({
       <StartAudio label="Enable audio playback" />
       <div className="call-summary">
         <span>
-          {state} · {people.length}/5
+          {state} · {people.length}/6
         </span>
+        <Clock started={started} />
+        {mic && <InputMeter person={me} />}
         {quality === "poor" && (
           <span>Weak connection · Try turning off video</span>
         )}
@@ -426,6 +471,8 @@ export function Conference({
                 <Tile
                   key={p.identity}
                   person={p}
+                  pinned={p === pinned}
+                  pin={() => focus(p === pinned ? "" : p.identity)}
                   member={r.members.find((m) => m.id === p.identity)}
                   host={r.host}
                   code={r.code}
@@ -445,7 +492,27 @@ export function Conference({
             {panel === "Chat" ? (
               <Chat social={s} />
             ) : panel === "People" ? (
-              <Rooms state={s} />
+              <>
+                <Rooms state={s} />
+                {host && import.meta.env.VITE_BACKEND !== "aws" && (
+                  <button
+                    className="endMeeting"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Disconnect everyone from this call? Room membership will be preserved.",
+                        )
+                      )
+                        void run(
+                          () => post("endMeeting", { code: r.code }),
+                          "Could not end the meeting. Please retry.",
+                        );
+                    }}
+                  >
+                    End meeting for everyone
+                  </button>
+                )}
+              </>
             ) : (
               <>
                 <Device kind="audioinput" label="Microphone" />
@@ -520,12 +587,19 @@ export function Conference({
         >
           {unread > 0 && <em>{unread}</em>}
         </Tool>
-        <RoomAccess
-          source={r.code}
-          people={people
-            .filter((p) => !p.isLocal)
-            .map((p) => ({ id: p.identity, name: p.name || p.identity }))}
-        />
+        {r.aurora && !s.aurora && (
+          <button className="auroraEntry" onClick={s.enterAurora}>
+            Enter Aurora Club
+          </button>
+        )}
+        {!s.aurora && (
+          <RoomAccess
+            source={r.code}
+            people={people
+              .filter((p) => !p.isLocal)
+              .map((p) => ({ id: p.identity, name: p.name || p.identity }))}
+          />
+        )}
         <Tool
           label="Participants"
           icon={<Users />}

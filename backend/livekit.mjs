@@ -48,6 +48,12 @@ export function livekit(db, env = process.env) {
       throw new Rejection("Local calling is offline. Start npm run celebrate.");
     const name = "festive-" + code;
     try {
+      if (op === "endMeeting") {
+        if (r.members[0].id !== user.id)
+          throw new Rejection("Host access required.");
+        await client.deleteRoom(name);
+        return { ok: true };
+      }
       if (op === "mute" || op === "muteAll") {
         if (
           r.members[0].id !== user.id ||
@@ -71,7 +77,7 @@ export function livekit(db, env = process.env) {
               );
         return { ok: true };
       }
-      await client.createRoom({ name, maxParticipants: 5, emptyTimeout: 120 });
+      await client.createRoom({ name, maxParticipants: 6, emptyTimeout: 120 });
       const fresh = member(code, user.id);
       const m = fresh.members.find((m) => m.id === user.id);
       const ttl = Math.min(

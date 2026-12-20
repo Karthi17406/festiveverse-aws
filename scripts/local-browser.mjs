@@ -31,9 +31,7 @@ async function account(name, invite = "") {
   await p.fill("[name=email]", randomUUID() + "@example.test");
   await p.fill("[name=password]", pass);
   await p.click(".primary");
-  await p.waitForSelector("text=Account created.");
-  await p.fill("[name=password]", pass);
-  await p.click(".primary");
+
   await click(p, "Continue");
   return p;
 }
@@ -286,13 +284,8 @@ try {
   await click(b, "Snow Star · 10 coins");
   await b.getByText("Snow Star · Owned").waitFor();
   await b.reload();
-  await b.click(".enter");
   await click(b, "Continue");
-  await b.fill(
-    'input[placeholder="Invitation code or link"],.gateway label:last-of-type input',
-    code,
-  );
-  await click(b, "Join Private Room");
+  await click(b, "Return to Christmas gathering");
   await click(b, "Enter Village");
   await b.setViewportSize({ width: 390, height: 844 });
   const avatar = await b.locator(".profileButton img").boundingBox();
@@ -344,6 +337,7 @@ try {
   await click(b, "Celebration lobby");
   await click(b, "Leave room");
   await click(b, "Sign out");
+  await b.waitForSelector("form");
   await b.reload();
   await b.click(".enter");
   await b.waitForSelector("form");

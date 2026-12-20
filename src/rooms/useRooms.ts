@@ -23,6 +23,7 @@ export type Member = {
   coat: Coat;
 };
 type Room = {
+  aurora?: string;
   waiting?: boolean;
   asked?: boolean;
   hostName?: string;
@@ -65,6 +66,7 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
     [status, statusTo] = useState("Connecting…"),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
+  const [floor, enter] = useState("");
   const owner = useRef(id);
   const channel = useRef<WebSocket | null>(null);
   const inGame = useRef(playing);
@@ -72,6 +74,7 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
     inGame.current = playing;
   }, [playing]);
   const code = room?.waiting ? undefined : room?.code;
+  useEffect(() => enter(""), [code, id]);
   const invite = room?.waiting ? room.code : undefined;
   useEffect(() => {
     if (!invite || !room?.asked) return;
@@ -113,6 +116,7 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
   }, [id]);
   async function request(
     op:
+      | "resume"
       | "create"
       | "join"
       | "leave"
@@ -136,7 +140,12 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
         name: value.trim(),
         target: value,
         coat,
-        code: op === "join" ? value.trim().toUpperCase() : room?.code,
+        code:
+          op === "resume"
+            ? value
+            : op === "join"
+              ? value.trim().toUpperCase()
+              : room?.code,
       });
       if (owner.current !== id) return;
       if (op === "muteAll") return;
@@ -293,5 +302,20 @@ export function useRooms(id: string | undefined, playing: boolean, coat: Coat) {
       wait(false);
     }
   }
-  return { channel, id, act, room, request, status, busy, error };
+  return {
+    aurora: !!code && floor === code,
+    enterAurora: () => {
+      if (local && code && room?.aurora) enter(code);
+    },
+    exitAurora: () => enter(""),
+    enterParty: (room: Room) => set(room),
+    channel,
+    id,
+    act,
+    room,
+    request,
+    status,
+    busy,
+    error,
+  };
 }

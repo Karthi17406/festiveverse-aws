@@ -57,20 +57,14 @@ test("library quotas, private downloads, playback conflicts and revocation", (t)
   act("a", "remove", { target: "b" });
   assert.throws(() => download(db, "b", url));
 });
-test("direct invitations only to shared room participants, persist separately", (t) => {
+test("legacy link inbox cannot bypass recipient privacy", (t) => {
   const { act, club, token } = fixture(t);
   act("b", "join", { token });
   const other = act("a", "create", { name: "Afterparty", theme: themes[1] }).id;
   assert.throws(() =>
-    act("a", "send", { club: other, source: club, targets: ["c"] }),
+    act("a", "send", { club: other, source: club, targets: ["b"] }),
   );
-  act("a", "send", { club: other, source: club, targets: ["b"] });
-  act("b", "join", { token: act("b", "inbox").inbox[0] });
-  act("a", "remove", { target: "b" });
-  assert.deepEqual(
-    act("b", "list").clubs.map((c) => c.id),
-    [other],
-  );
+  assert.equal(act("b", "inbox").inbox.length, 0);
 });
 test("memory wall access, watch state, reactions and ownership", (t) => {
   const { act, db, club, token } = fixture(t);

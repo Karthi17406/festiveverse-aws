@@ -5,11 +5,13 @@
   "main": "index.js",
   "scripts": {
     "test": "node check.mjs",
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:ui": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test:local": "node scripts/test-local.mjs",
-    "celebrate": "node scripts/celebrate.mjs"
+    "celebrate": "node scripts/celebrate.mjs",
+    "test:photos": "node scripts/celebrate.mjs --test-photos"
   },
   "keywords": [],
   "author": "",
@@ -23,6 +25,7 @@
     "@fontsource/mountains-of-christmas": "^5.3.1",
     "@livekit/components-react": "^2.9.26",
     "@livekit/components-styles": "^1.2.0",
+    "@mediapipe/tasks-vision": "0.10.17",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "aws-amplify": "^6.22.3",

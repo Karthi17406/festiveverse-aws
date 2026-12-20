@@ -52,6 +52,14 @@ export function Account({
       setBusy(false);
     }
   }
+  function authenticated(user: auth.Profile) {
+    try {
+      localStorage.setItem("fv-signin", String(Date.now()));
+    } catch {
+      /* Storage disabled */
+    }
+    onLogin(user);
+  }
   async function submit(data: FormData) {
     const value = (key: string) => String(data.get(key) || "");
     const username = email.trim(),
@@ -60,7 +68,7 @@ export function Account({
     switch (mode) {
       case "login": {
         const user = await auth.login(username, password);
-        if (user) onLogin(user);
+        if (user) authenticated(user);
         else go("verify");
         break;
       }
@@ -80,14 +88,21 @@ export function Account({
               private: value("visibility") === "private",
             },
           )
-        )
-          go("login", "Account created. Sign in to continue.");
-        else go("verify", "Check your email for the verification code.");
+        ) {
+          try {
+            const user = await auth.login(username, password);
+            if (user) authenticated(user);
+            else go("verify", "Check your email for the verification code.");
+          } catch {
+            go("login", "Account created. Sign in to continue.");
+          }
+        } else go("verify", "Check your email for the verification code.");
         break;
       }
       case "verify":
-        await auth.verify(username, pin);
-        go("login", "Email verified. Sign in to continue.");
+        const verified = await auth.verify(username, pin);
+        if (verified) authenticated(verified);
+        else go("login", "Email verified. Sign in to continue.");
         break;
       case "forgot":
         await auth.requestReset(username);

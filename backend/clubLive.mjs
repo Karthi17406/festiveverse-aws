@@ -1,9 +1,19 @@
+import { randomUUID } from "node:crypto";
+import { parent } from "./aurora.mjs";
+import { guest } from "./parties.mjs";
 import { WebSocketServer } from "ws";
 export function clubLive(server, db, same, valid) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 24576 });
   const groups = new Map();
   function active(ws) {
-    return valid(ws.login) && db.get("clubs:" + ws.uid)?.ids.includes(ws.club);
+    if (ws.club?.startsWith("aurora:"))
+      return valid(ws.login) && !!parent(db, ws.club, ws.uid);
+    return (
+      valid(ws.login) &&
+      (!ws.club ||
+        db.get("clubs:" + ws.uid)?.ids.includes(ws.club) ||
+        guest(db, db.get("club:" + ws.club), ws.uid))
+    );
   }
   const sweep = setInterval(() => {
     for (const ws of wss.clients) if (!active(ws)) ws.close();
@@ -21,6 +31,12 @@ export function clubLive(server, db, same, valid) {
     wss.handleUpgrade(req, raw, head, (ws) => {
       const { club, uid } = t;
       Object.assign(ws, t);
+      ws.photoId = randomUUID();
+      if (!club) {
+        ws.on("error", () => ws.terminate());
+        ws.on("message", () => ws.close());
+        return;
+      }
       const group = groups.get(club) || new Map();
       groups.set(club, group);
       group.get(uid)?.close();
@@ -68,9 +84,12 @@ export function clubLive(server, db, same, valid) {
         if (++count > 36 || !active(ws) || group.get(uid) !== ws)
           return ws.close();
         try {
-          const { type, x, z, heading, action, kind, to, sdp } = JSON.parse(
-            buf.toString(),
-          );
+          const { type, x, z, heading, action, kind, to, sdp, joints } =
+            JSON.parse(buf.toString());
+          if (type === "instantOpt" && club.startsWith("aurora:")) {
+            ws.instant = action === true;
+            broadcast({ photos: true }, null, true);
+          }
           const actions = [
             "Idle",
             "Run",
@@ -80,7 +99,9 @@ export function clubLive(server, db, same, valid) {
             "Bounce",
             "Twirl",
           ];
-          if (type === "call") {
+          if (type === "emote" && ["✨", "❤️", "👏", "🔥"].includes(action))
+            broadcast({ emote: action, uid }, null, true);
+          if (type === "call" && !club.startsWith("aurora:")) {
             if (kind === "join" || kind === "bye") {
               ws.calling = kind === "join";
               roster();
@@ -100,7 +121,23 @@ export function clubLive(server, db, same, valid) {
             Math.abs(z) <= 9 &&
             actions.includes(action)
           )
-            broadcast({ pose: { x, z, heading, action, id: uid } });
+            broadcast({
+              pose: {
+                x,
+                z,
+                heading,
+                action,
+                id: uid,
+                joints:
+                  Array.isArray(joints) &&
+                  joints.length === 9 &&
+                  joints.every(
+                    (n) => Number.isFinite(n) && Math.abs(n) <= Math.PI,
+                  )
+                    ? joints
+                    : undefined,
+              },
+            });
           if (type === "group" && actions.slice(4).includes(action))
             broadcast({ group: action }, null, true);
         } catch {
@@ -109,4 +146,35 @@ export function clubLive(server, db, same, valid) {
       });
     });
   });
+  return {
+    photographers(club) {
+      return [...(groups.get(club)?.values() || [])]
+        .filter((w) => w.readyState === 1 && active(w))
+        .map((w) => ({ id: w.uid, instant: w.instant, connection: w.photoId }));
+    },
+    photoChanged(club, flash = false) {
+      for (const peer of groups.get(club)?.values() || [])
+        if (peer.readyState === 1 && active(peer))
+          peer.send(JSON.stringify({ photos: true, flash }));
+    },
+    changed(club) {
+      for (const peer of groups.get(club)?.values() || [])
+        if (active(peer) && peer.readyState === 1)
+          peer.send('{"playlist":true}');
+    },
+    online: (id) =>
+      [...wss.clients].some(
+        (w) => !w.club && w.uid === id && w.readyState === 1 && active(w),
+      ),
+    attending: (club) =>
+      [...(groups.get(club)?.values() || [])].filter(active).map((w) => w.uid),
+    invalidate(recipients) {
+      const ids = recipients && new Set(recipients);
+      for (const w of wss.clients) {
+        if (!active(w)) w.close();
+        else if (!w.club && w.readyState === 1 && (!ids || ids.has(w.uid)))
+          w.send('{"invitations":true}');
+      }
+    },
+  };
 }

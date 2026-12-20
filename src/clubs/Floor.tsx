@@ -1,3 +1,5 @@
+import { poseRig } from "../photos/motion";
+import type { RootState } from "@react-three/fiber";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useAnimations, Stars, Sparkles } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +15,7 @@ import { orbit } from "../world/camera";
 import { dance } from "../rooms/dance";
 import { api, type Club, type Person } from "./Clubs";
 type Pose = {
+  joints?: number[];
   id: string;
   x: number;
   z: number;
@@ -23,6 +26,7 @@ export function useLive(club: string) {
   const [socket, set] = useState<WebSocket>(),
     [online, show] = useState<string[]>([]),
     [calling, call] = useState<string[]>([]);
+  const motion = useRef<number[] | undefined>(undefined);
   const poses = useRef(new Map<string, Pose>());
   useEffect(() => {
     if (!club) return;
@@ -72,7 +76,7 @@ export function useLive(club: string) {
       poses.current.clear();
     };
   }, [club]);
-  return { socket, online, calling, poses: poses.current };
+  return { socket, online, calling, motion, poses: poses.current };
 }
 export type Live = ReturnType<typeof useLive>;
 const styles = ["Sway", "Twirl", "Bounce"];
@@ -149,6 +153,7 @@ function Avatar({
         tick.current = 0;
         const p = {
           id: m.id,
+          joints: live.motion.current,
           x: g.position.x,
           z: g.position.z,
           heading: g.rotation.y,
@@ -175,6 +180,8 @@ function Avatar({
       dance: action,
       dancingUntil: styles.includes(action) ? Infinity : 0,
     });
+    const joints = local ? live.motion.current : live.poses.get(m.id)?.joints;
+    if (joints) poseRig(scene, joints);
     if (action === "Sit")
       for (const side of [-1, 1]) {
         const leg = scene.getObjectByName("thigh" + side),
@@ -186,6 +193,7 @@ function Avatar({
   return (
     <group
       ref={root}
+      userData={{ dancer: m.id }}
       position-x={local ? (live.online.indexOf(m.id) % 4) * 2.45 : 0}
     >
       <primitive object={scene} dispose={null} />
@@ -233,6 +241,75 @@ function Skyline() {
         </mesh>
       ))}
     </>
+  );
+}
+function AuroraStage({ playing }: { playing: boolean }) {
+  const bars = useRef<Group>(null!);
+  const sign = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d")!;
+    ctx.textAlign = "center";
+    ctx.shadowBlur = 32;
+    ctx.shadowColor = "#bc68ff";
+    ctx.fillStyle = "#fff6ff";
+    ctx.font = "bold 95px Manrope";
+    ctx.fillText("A U R O R A", 512, 131);
+    ctx.shadowColor = "#54ffec";
+    ctx.fillStyle = "#8cfff2";
+    ctx.font = "bold 34px Manrope";
+    ctx.fillText("C   L   U   B", 512, 202);
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }, []);
+  useEffect(() => () => sign.dispose(), [sign]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime * (playing ? 5 : 1.2);
+    bars.current.children.forEach((m, i) => {
+      m.scale.y =
+        0.1 +
+        (0.5 + 0.5 * Math.sin(i * 0.52 + t) * Math.cos(i * 0.17 - t)) *
+          (playing ? 1.25 : 0.55);
+      m.position.y = m.scale.y / 2;
+    });
+  });
+  return (
+    <group>
+      <mesh position={[0, 3.95, -10.6]}>
+        <planeGeometry args={[8, 2]} />
+        <meshBasicMaterial map={sign} transparent depthWrite={false} />
+      </mesh>
+      <group position={[0, 1.65, -9.95]} ref={bars}>
+        {Array.from({ length: 31 }, (_, i) => (
+          <mesh key={i} position-x={(i - 15) * 0.21}>
+            <boxGeometry args={[0.13, 1, 0.12]} />
+            <meshBasicMaterial
+              color={i % 4 === 0 ? "#fb84ea" : i % 2 ? "#9387ff" : "#47ffd9"}
+            />
+          </mesh>
+        ))}
+      </group>
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * 5.8, 2.7, -10.6]}>
+          {[0, 1, 2].map((i) => (
+            <mesh key={i} position-x={side * i * 0.48} rotation-z={side * 0.25}>
+              <boxGeometry args={[0.08, 4.8, 0.07]} />
+              <meshBasicMaterial color={i === 1 ? "#53ffdd" : "#fc65dd"} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <Sparkles
+        count={110}
+        scale={[18, 7, 14]}
+        position={[0, 3, -2]}
+        size={3}
+        speed={0.6}
+        color="#e2abff"
+      />
+    </group>
   );
 }
 function Venue({ c }: { c: Club }) {
@@ -293,6 +370,9 @@ function Venue({ c }: { c: Club }) {
         <meshStandardMaterial color="#263045" roughness={0.24} />
       </mesh>
       <Skyline />
+      {c.id.startsWith("aurora:") && (
+        <AuroraStage playing={!!c.player?.playing} />
+      )}
       <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[13, 13]} />
         <meshStandardMaterial color="#11162d" roughness={0.19} />
@@ -439,7 +519,17 @@ function Venue({ c }: { c: Club }) {
     </>
   );
 }
-export function Floor({ c, live, id }: { c: Club; live: Live; id: string }) {
+export function Floor({
+  c,
+  live,
+  id,
+  stage,
+}: {
+  c: Club;
+  live: Live;
+  id: string;
+  stage?: React.RefObject<RootState | null>;
+}) {
   const keys = useMemo(() => new Set<string>(), []),
     move = useRef("Idle"),
     [style, set] = useState("Sway");
@@ -469,11 +559,25 @@ export function Floor({ c, live, id }: { c: Club; live: Live; id: string }) {
     <>
       <div className="clubStage">
         <Canvas
+          onCreated={(state) => {
+            if (stage) stage.current = state;
+          }}
           dpr={[1, 1.4]}
           camera={{ position: [0, 4, 12], fov: 52 }}
           gl={{ preserveDrawingBuffer: true }}
         >
           <Venue c={c} />
+          {stage && (
+            <mesh
+              name="gather"
+              visible={false}
+              rotation-x={-Math.PI / 2}
+              position-y={0.027}
+            >
+              <ringGeometry args={[3.65, 3.74, 96]} />
+              <meshBasicMaterial color="#ffd691" />
+            </mesh>
+          )}
           {c.members
             .filter((m) => m.id === id || live.online.includes(m.id))
             .map((m) => (

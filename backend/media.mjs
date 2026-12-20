@@ -31,7 +31,7 @@ export function media(client, mediaRegion) {
           ExternalMeetingId: key,
           MediaRegion: mediaRegion,
           MeetingFeatures: {
-            Attendee: { MaxCount: 5 },
+            Attendee: { MaxCount: 6 },
             Video: { MaxResolution: "HD" },
             Content: { MaxResolution: "None" },
           },

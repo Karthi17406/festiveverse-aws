@@ -1,8 +1,12 @@
 # FestiveVerse
 
+[Take an Aurora group photo or open private Memories](docs/photos.md).
+
+For the shared playlist, dance floor and room video call, see [Aurora Club](docs/aurora.md).
+
 For persistent local private clubs, open **My Clubs** after sign-in. See [Clubs, media, tests and cloud limitations](docs/clubs.md).
 
-For local group video calls use **npm run celebrate** with LiveKit installed. See [Phase 9B setup, invitations and tests](docs/video.md).
+Install LiveKit for calls. Use **npm run dev** on port 5173 or **npm run celebrate** on port 5190. Everyone in a call must use the same port. See [Phase 9B setup, invitations and tests](docs/video.md).
 
 Use Node 24+ with built-in SQLite. Run `npm ci` and `npm run dev -- --host 127.0.0.1`. Enter the village at http://127.0.0.1:5173/. Run `npm run build` for strict type checking and the production bundle. With the development server on port 5173 and Chrome installed, `npm test` runs a Playwright smoke test and saves viewport captures in /tmp.
 
@@ -14,10 +18,18 @@ Use WASD or arrows, Shift to run, Space to jump, drag to orbit, and scroll to zo
 
 No cloud account, credentials or configuration file is needed. The Vite process also serves the local API and WebSockets. The static bundle alone has no backend. After building, use `npm run preview` to exercise the built client locally.
 
-1. Open the printed localhost URL. Enter and choose Look around as guest for solo play. For multiplayer, create a test account, sign in, select a coat and continue. Use distinct test credentials. Password reset codes appear only in the server terminal and expire in ten minutes.
-2. Create a private room and copy its invitation. Open it in a separate browser profile or private window on this computer. Register another account, sign in and press Join Private Room. The link fills the invitation code. Localhost invitations do not reach other computers.
+1. Open the printed localhost URL. Enter and choose Look around as guest for solo play. For multiplayer, create a test account, select a coat and continue. Use distinct test credentials. Password reset codes appear only in the server terminal and expire in ten minutes.
+2. Create a private room and copy its invitation. Open it in a separate browser profile or private window on this computer. Register another account and press Join Private Room. The link fills the invitation code. Localhost invitations do not reach other computers.
 3. Enter Village in each profile. Menu → Activities opens WonderGift, Aurora Club, Frost Arena, Frost Rewards, Christmas Experiences and chat. E opens the corresponding activity at marked destinations. Use Join Celebration from the room lobby for the LiveKit call. The village remains available during calls. Use headphones.
-4. Use Menu → Celebration lobby to copy an invite, leave or sign out. Sessions last up to 24 hours in one tab. After reload, click Enter and use the invitation again. Save the room code before refreshing.
+4. Use Menu → Celebration lobby to copy an invite, leave or sign out. After reopening the site, continue from your saved outfit. Choose Return to in the lobby to resume a current room membership.
+
+### Sessions
+
+Local registration signs you in automatically. The browser stores a persistent HttpOnly, SameSite=Strict cookie. The server checks its digest, absolute deadline and account revision before restoring the profile. Set `FV_SESSION_SECONDS` (default 2592000) and `FV_ACCESS_SECONDS` (default 900) before starting Vite. Access credentials stay in memory and renew within the original deadline. The API requires same-origin POST requests and checks the session again on protected operations. Storage events announce account changes without carrying credentials. Local accounts have no email delivery or verification.
+
+Use HTTPS and `FV_SECURE_COOKIE=true` for TLS environments. Production NODE_ENV enforces Secure and the __Host- prefix. The local Vite server is for development only. Use the same host and a persistent browser profile. Clearing cookies or using disposable storage ends persistence. Pre-upgrade tab tokens require one new sign-in.
+
+Run `node scripts/session-browser.mjs` for Chrome restart, renewal, CSRF and multiple-account tests on disposable data. The optional Cognito adapter uses Amplify browser storage. See [Cognito setup](infra/README.md) for cloud requirements.
 
 Storage defaults to `~/.festiveverse/local.sqlite`. Set FV_DATABASE outside the web root for a different file or use `:memory:` for disposable data. The default VITE_BACKEND is local. See [local audit and architecture](docs/local-audit.md).
 
@@ -67,7 +79,7 @@ With Vite running on 127.0.0.1:5173, run these checks from the project root.
 
 ## FestiveVerse profiles and WonderGift
 
-Create a local account with a display name, username, avatar color, visibility, email and password. A profile photo and bio are optional. Usernames are case-insensitive and use 3–40 ASCII letters, digits or underscores. Sign in by email. Existing accounts keep their IDs and chosen handles. If you signed up before usernames existed, finish your FestiveVerse profile at the next sign-in. Saving a handle updates the existing profile or creates the missing row for your authenticated ID. WonderGift has no separate signup. Your existing wishlist stays linked to the same account. Sessions persist through reloads and server restarts in the same tab for up to 24 hours. Signing out revokes the session.
+Create a local account with a display name, username, avatar color, visibility, email and password. A profile photo and bio are optional. Usernames are case-insensitive and use 3–40 ASCII letters, digits or underscores. Sign in by email. Existing accounts keep their IDs and chosen handles. If you signed up before usernames existed, finish your FestiveVerse profile at the next sign-in. Saving a handle updates the existing profile or creates the missing row for your authenticated ID. WonderGift has no separate signup. Your existing wishlist stays linked to the same account. Sessions persist for up to 30 days in the same browser profile. Signing out revokes the session across tabs.
 
 Select your name on the outfit or lobby screen, or use the profile button or Menu → My profile in the village. To browse gifts, open Menu → My wishlist or press E at WonderGift (map 3). Friends → My profile → Edit profile lets you update your picture, display name, username, avatar color, bio and privacy. A colored initial appears until you upload a photo. The signup form defaults to public and offers a private option. All follows take effect immediately. Public wishes are discoverable by signed-in players. Private wishes stay hidden even in shared rooms unless the owner shares them through Friends → My profile → Followers → Share private wishes. The owner can stop sharing there. Switching to private retains access for existing followers. Unfollowing a private profile removes access.
 

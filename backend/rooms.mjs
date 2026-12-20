@@ -6,7 +6,7 @@ function requireValue(ok, message = "Invalid request") {
 }
 const now = () => Math.floor(Date.now() / 1000);
 const online = (m) => m.until > now() && m.seen > now() - 45;
-const view = (r, viewer) => ({
+export const view = (r, viewer) => ({
   locked: !!r.locked,
   pending:
     viewer === r.members[0]?.id
@@ -17,6 +17,7 @@ const view = (r, viewer) => ({
   party: r.party || null,
   name: r.name,
   code: r.code,
+  aurora: "aurora:" + r.code,
   host: r.members[0]?.id,
   members: r.members.map(({ id, name, coat, ...presence }) => ({
     id,
@@ -142,7 +143,7 @@ export function rooms(db, send) {
             ["Evergreen", "Cranberry", "Blueberry", "Honey"].includes(coat),
           );
           requireValue(
-            row.members.length < 5 && row.pending.length < 15,
+            row.members.length < 6 && row.pending.length < 15,
             "Room full",
           );
           row.pending.push({
@@ -213,7 +214,7 @@ export function rooms(db, send) {
             !r.locked && r.invitation?.until > now(),
             "Room locked or invitation expired",
           );
-          requireValue(r.members.length < 5, "Room full");
+          requireValue(r.members.length < 6, "Room full");
           const { until, ...approved } = candidate;
           r.members.push({ ...approved, joined: now() });
         }

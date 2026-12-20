@@ -1,3 +1,5 @@
+import { auroraState, parent, starters } from "./aurora.mjs";
+import { guest } from "./parties.mjs";
 import { randomUUID, randomBytes, createHmac } from "node:crypto";
 import { ensure, clean, log, photo } from "./clubs.mjs";
 const secret = randomBytes(32);
@@ -8,7 +10,21 @@ export function initMedia(db) {
     "CREATE TABLE IF NOT EXISTS clubFiles(id TEXT PRIMARY KEY,owner TEXT,room TEXT,meta TEXT,bytes BLOB)",
   );
 }
+export function collectAuroraFiles(db) {
+  db.sql
+    .prepare(
+      "DELETE FROM clubFiles WHERE room GLOB 'aurora:*' AND NOT EXISTS (SELECT 1 FROM records WHERE pk=clubFiles.room AND ttl>unixepoch())",
+    )
+    .run();
+}
+export function removeAuroraFile(db, state, key) {
+  detach(state, key);
+  db.sql
+    .prepare("DELETE FROM clubFiles WHERE id=? AND room=?")
+    .run(key, state.pk);
+}
 const file = (db, k) =>
+  starters.find((track) => track.id === k) ||
   JSON.parse(
     db.sql.prepare("SELECT meta FROM clubFiles WHERE id=?").get(k)?.meta ||
       "null",
@@ -20,7 +36,7 @@ const library = (db, id) =>
     .map((r) => JSON.parse(r.meta));
 export function save(db, user, b, bytes) {
   const { id } = user,
-    room = b.club || "",
+    room = b.aurora || b.club || "",
     type = b.type;
   ensure(
     bytes.length >= 32 && typeof type === "string" && typeof room === "string",
@@ -46,12 +62,23 @@ export function save(db, user, b, bytes) {
       valid[type] &&
       bytes.length >= 32 &&
       bytes.length <= 32 * 1024 * 1024 &&
-      type.startsWith("audio/") === !room,
+      type.startsWith("audio/") === (!room || !!b.aurora),
     "Unsupported file or size (32 MB maximum)",
   );
   return db.transaction(() => {
+    const state = b.aurora && auroraState(db, room, id).state;
     const c = room && db.get("club:" + room);
-    if (room)
+    if (state) {
+      ensure(b.rights === true, "Confirm your music rights");
+      ensure(
+        state.songs.length < 10,
+        "Playlist full · 10 songs per celebration",
+      );
+      ensure(
+        Number.isFinite(b.duration) && b.duration >= 0.1,
+        "Invalid song duration",
+      );
+    } else if (room)
       ensure(
         c && c.members.some((u) => u.id === id) && (c.wall || []).length < 100,
         "Check membership or wall capacity",
@@ -94,7 +121,10 @@ export function save(db, user, b, bytes) {
     db.sql
       .prepare("INSERT INTO clubFiles VALUES(?,?,?,?,?)")
       .run(m.id, id, room, JSON.stringify(m), bytes);
-    if (c) {
+    if (state) {
+      state.songs.push(m.id);
+      db.put(state);
+    } else if (c) {
       (c.wall ??= []).unshift(m);
       log(c, m.by + " shared " + m.name);
       db.put(c);
@@ -105,11 +135,20 @@ export function save(db, user, b, bytes) {
 function permitted(db, id, key, room) {
   const m = file(db, key),
     c = room && db.get("club:" + room);
+  if (m?.room?.startsWith("aurora:")) {
+    ensure(
+      m.room === room &&
+        parent(db, room, id) &&
+        db.get(room)?.songs.includes(key),
+    );
+    return m;
+  }
   ensure(
     m &&
       (room
-        ? c?.members.some((u) => u.id === id) &&
-          (m.room === room || c.songs?.includes(key))
+        ? (c?.members.some((u) => u.id === id) &&
+            (m.room === room || c.songs?.includes(key))) ||
+          (c && guest(db, c, id) && !m.room && c.songs?.includes(key))
         : !m.room && m.owner === id),
   );
   return m;

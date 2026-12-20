@@ -1,21 +1,28 @@
+import { photos } from "./photos.mjs";
+import { aurora } from "./auroraMusic.mjs";
+import { browserSessions } from "./sessions.mjs";
+import { parties } from "./parties.mjs";
 import { clubLive } from "./clubLive.mjs";
-import { initMedia, save, download } from "./clubMedia.mjs";
+import { initMedia, save, download, collectAuroraFiles } from "./clubMedia.mjs";
 import { clubs, ensure } from "./clubs.mjs";
 import { wonder } from "./wonder.mjs";
 import { livekit } from "./livekit.mjs";
 import { WebSocketServer } from "ws";
 import { randomUUID } from "node:crypto";
-import { rooms, Rejection } from "./rooms.mjs";
+import { rooms, Rejection, view } from "./rooms.mjs";
 import { sqlite } from "./storage.mjs";
 import { validRegistration } from "./profiles.mjs";
 import { accounts, hash } from "./accounts.mjs";
 
 export function local(server, env) {
   const db = sqlite();
+  const sessions = browserSessions(db, env);
   initMedia(db);
   const media = livekit(db, env);
-  const { auth, session } = accounts(db, (email, code) =>
-    console.info("Local password recovery", email, code),
+  const { auth, session } = accounts(
+    db,
+    (email, code) => console.info("Local password recovery", email, code),
+    sessions.lifetime,
   );
   const sockets = new Map(),
     attempts = new Map();
@@ -56,7 +63,10 @@ export function local(server, env) {
   const same = (req) =>
     req.headers.origin ===
     (req.socket.encrypted ? "https" : "http") + "://" + req.headers.host;
-  clubLive(server, db, same, valid);
+  const presence = clubLive(server, db, same, valid);
+  const gallery = photos(db, presence);
+  const photoSweep = setInterval(gallery.sweep, 30000).unref();
+  const cleanup = setInterval(() => collectAuroraFiles(db), 60000).unref();
   const review = setInterval(
     () => void media.sweep(valid).catch(() => {}),
     10000,
@@ -65,6 +75,9 @@ export function local(server, env) {
   server.httpServer.on("close", () => {
     clearInterval(timer);
     clearInterval(review);
+    clearInterval(cleanup);
+    clearInterval(photoSweep);
+    gallery.close();
     wss.close();
     db.close();
   });
@@ -111,12 +124,15 @@ export function local(server, env) {
       if (
         same(req) &&
         req.method === "POST" &&
-        (req.url === "/upload" || req.url.startsWith("/file/"))
+        (req.url === "/photo" ||
+          req.url === "/upload" ||
+          req.url.startsWith("/file/"))
       ) {
-        const token = req.headers.authorization || "",
-          u = session(token);
+        const token = sessions.read(req);
+        sessions.requireAccess(req, token);
+        const u = session(token);
         ensure(u && !u.needsProfile);
-        if (req.url === "/upload") {
+        if (req.url === "/upload" || req.url === "/photo") {
           const key = "upload:" + u.id;
           attempts.set(key, (attempts.get(key) || 0) + 1);
           ensure(
@@ -134,16 +150,20 @@ export function local(server, env) {
           const buf = Buffer.concat(parts),
             end = buf.indexOf(10);
           ensure(end > 0 && end <= 40000);
-          return res.end(
-            JSON.stringify(
-              save(
-                db,
-                u,
-                JSON.parse(buf.subarray(0, end)),
-                buf.subarray(end + 1),
+          const meta = JSON.parse(buf.subarray(0, end));
+          if (req.url === "/photo")
+            return res.end(
+              JSON.stringify(
+                gallery.handle(
+                  u,
+                  { ...meta, action: "save" },
+                  buf.subarray(end + 1),
+                ),
               ),
-            ),
-          );
+            );
+          const saved = save(db, u, meta, buf.subarray(end + 1));
+          if (meta.aurora) presence.changed(meta.aurora);
+          return res.end(JSON.stringify(saved));
         }
         const f = download(db, u.id, req.url.slice(6));
         res.setHeader("Content-Type", f.type);
@@ -163,7 +183,7 @@ export function local(server, env) {
         if (text.length > 40000) throw new Rejection("Request too large");
       }
       const body = JSON.parse(text),
-        token = req.headers.authorization || "";
+        token = sessions.read(req);
       if (req.url === "/test-storage")
         return res.end(
           JSON.stringify({ disposable: db.sql.location() === null }),
@@ -175,19 +195,114 @@ export function local(server, env) {
           if (attempts.get(ip) > 40)
             throw new Rejection("Please wait a minute.");
         }
-        const result = await auth(body, token);
-        if (body.op === "logout" || body.op === "reset")
+        if (body.op === "completeProfile") sessions.requireAccess(req, token);
+        if (body.op === "logout") {
+          const current = session(token);
+          if (current && current.id !== body.id)
+            throw new Rejection("Account changed");
+        }
+        let result = await auth(body, token);
+        if (body.op === "login") {
+          const user = session(result.token);
+          if (!user) throw new Rejection("Account changed");
+          if (token) db.take("login:" + hash(token));
+          sessions.cookie(res, result.token);
+          result = sessions.restore(req, result.token, user);
+        } else if (body.op === "session") {
+          result = sessions.restore(req, token, result);
+        } else if (body.op === "logout") sessions.cookie(res, "");
+        if (["login", "logout", "reset"].includes(body.op)) {
           for (const ws of sockets.values()) if (!valid(ws.owner)) ws.close();
+          presence.invalidate([]);
+          void media.sweep(valid).catch(() => {});
+        }
         return res.end(JSON.stringify(result));
       }
+      sessions.requireAccess(req, token);
       const user = session(token);
       if (!user || user.needsProfile || req.url !== "/rooms")
         throw new Rejection("Sign in to access rooms.");
+      if (body.op === "photo") {
+        const key = "photo:" + user.id;
+        attempts.set(key, (attempts.get(key) || 0) + 1);
+        ensure(attempts.get(key) <= 350, "Too many photo requests");
+        const result = gallery.handle(user, body);
+        if (body.action === "file") {
+          res.setHeader("Content-Type", "image/png");
+          res.setHeader("X-Content-Type-Options", "nosniff");
+          return res.end(result);
+        }
+        return res.end(JSON.stringify(result));
+      }
+      if (body.op === "memberships") {
+        const memberships = db.sql
+          .prepare(
+            `
+          SELECT json_extract(data,'$.code') AS code, json_extract(data,'$.name') AS name
+          FROM records WHERE pk GLOB 'room:*' AND ttl > unixepoch()
+          AND EXISTS (SELECT 1 FROM json_each(data,'$.members') WHERE json_extract(value,'$.id') = ?)
+        `,
+          )
+          .all(user.id);
+        return res.end(JSON.stringify(memberships));
+      }
+      if (body.op === "resume") {
+        const room = db.get("room:" + body.code);
+        ensure(
+          room?.ttl > Date.now() / 1000 &&
+            room.members.some((m) => m.id === user.id),
+          "Membership required",
+        );
+        return res.end(JSON.stringify(view(room, user.id)));
+      }
+      if (body.op === "party") {
+        const key = "party:" + user.id;
+        attempts.set(key, (attempts.get(key) || 0) + 1);
+        ensure(attempts.get(key) <= 240, "Try again in a minute");
+        if (body.action === "subscribe") {
+          const ticket = randomUUID();
+          db.put({
+            pk: "clubTicket:" + ticket,
+            uid: user.id,
+            club: "",
+            login: "login:" + hash(token),
+            ttl: Date.now() / 1000 + 20,
+          });
+          return res.end(JSON.stringify({ ticket }));
+        }
+        const result = parties(db, user, body, presence);
+        if (result.village)
+          await api.refreshRoster(db.get("room:" + result.village.code));
+        if (result.recipients) {
+          presence.invalidate(result.recipients);
+          delete result.recipients;
+        } else if (!["inbox", "people", "manage", "seen"].includes(body.action))
+          presence.invalidate();
+        return res.end(JSON.stringify(result));
+      }
       if (body.op === "club") {
         const key = "club:" + user.id;
         attempts.set(key, (attempts.get(key) || 0) + 1);
         ensure(attempts.get(key) <= 1200, "Too many requests");
-        const result = clubs(db, user, body);
+        const linked =
+          typeof body.club === "string" &&
+          body.club.startsWith("aurora:") &&
+          body.action !== "ticket";
+        const result = linked ? aurora(db, user, body) : clubs(db, user, body);
+        if (linked && !["read", "connect"].includes(body.action))
+          presence.changed(body.club);
+        if (
+          [
+            "remove",
+            "delete",
+            "rotate",
+            "revoke",
+            "leave",
+            "join",
+            "approve",
+          ].includes(body.action)
+        )
+          presence.invalidate();
         if (body.action === "connect") {
           const ticket = randomUUID();
           db.put({
@@ -203,7 +318,12 @@ export function local(server, env) {
       }
       if (body.op === "wonder")
         return res.end(JSON.stringify(wonder(db, user.id, body, notifyGifts)));
-      if (body.op === "media" || body.op === "mute" || body.op === "muteAll")
+      if (
+        body.op === "endMeeting" ||
+        body.op === "media" ||
+        body.op === "mute" ||
+        body.op === "muteAll"
+      )
         return res.end(
           JSON.stringify(await media(user, body, "login:" + hash(token))),
         );
@@ -217,7 +337,10 @@ export function local(server, env) {
         },
         body,
       );
-      if (body.op === "remove" || body.op === "leave") await media.sweep(valid);
+      if (["remove", "leave", "join", "admit"].includes(body.op)) {
+        presence.invalidate([]);
+        await media.sweep(valid);
+      }
       if (data.ticket) {
         const k = "ticket:" + data.ticket;
         db.put({ ...db.get(k), login: "login:" + hash(token) });

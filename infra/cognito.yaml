@@ -49,7 +49,7 @@ Resources:
       WriteAttributes: [name, email]
       AccessTokenValidity: 15
       IdTokenValidity: 15
-      RefreshTokenValidity: 1
+      RefreshTokenValidity: 30
       TokenValidityUnits:
         AccessToken: minutes
         IdToken: minutes

@@ -1,3 +1,5 @@
+import { Aurora } from "./clubs/Aurora";
+import { panel } from "./world/player";
 import { Clubs } from "./clubs/Clubs";
 import { ProfileDialog } from "./auth/ProfileDialog";
 import { Call } from "./rooms/Call";
@@ -23,8 +25,25 @@ const ready = () => useWorld.setState({ loaded: true });
 function App() {
   const { loaded } = useWorld();
   const entry = useEntry();
+  useEffect(() => {
+    function onEnter(e: Event) {
+      entry.viewProfile(undefined);
+      const r = (e as CustomEvent).detail;
+      if (r.village) {
+        panel("");
+        entry.rooms.enterParty(r.village);
+        entry.show("game");
+      }
+    }
+    window.addEventListener("partyEnter", onEnter);
+    return () => window.removeEventListener("partyEnter", onEnter);
+  }, [entry]);
   const guest = entry.page === "guest";
   const entered = guest || (entry.page === "game" && !!entry.profile);
+  const floor =
+    entry.rooms.aurora &&
+    !!entry.profile &&
+    (entered || entry.page === "lobby");
   const sfu =
     entry.rooms.room &&
     entry.profile &&
@@ -44,7 +63,7 @@ function App() {
   return (
     <main className={entered ? "inside" : ""}>
       <Canvas
-        frameloop={entered ? "always" : "demand"}
+        frameloop={entered && !floor ? "always" : "demand"}
         shadows
         camera={{ fov: 50, far: 9500, near: 0.12 }}
         dpr={[1, 1.4]}
@@ -55,7 +74,7 @@ function App() {
             (m) => m.id === entry.profile?.id,
           )}
           coat={entry.coat}
-          entered={entered}
+          entered={entered && !floor}
           ready={ready}
         />
         {entered && !guest && entry.profile && entry.rooms.room && (
@@ -78,7 +97,7 @@ function App() {
           key={entry.viewing}
         />
       )}
-      {entered && (
+      {entered && !floor && (
         <header>
           <button
             aria-label={music ? "Mute music" : "Play music"}
@@ -102,7 +121,8 @@ function App() {
           )}
         </header>
       )}
-      {entered &&
+      {floor && !sfu && <Aurora social={entry.rooms} />}
+      {(entered || floor) &&
         !guest &&
         entry.rooms.room &&
         !sfu &&
@@ -110,13 +130,13 @@ function App() {
       {sfu && (
         <Suspense fallback={<p>Preparing celebration…</p>}>
           <Celebration
-            key={entry.profile?.id}
+            key={entry.profile?.id + "-" + entry.rooms.room?.code}
             entry={entry}
             village={entered}
           />
         </Suspense>
       )}
-      {entered ? (
+      {floor ? null : entered ? (
         <Hud
           social={entry.rooms}
           profile={entry.profile}

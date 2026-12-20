@@ -1,6 +1,14 @@
+import { Aurora } from "../clubs/Aurora";
 import { useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Room, RoomEvent } from "livekit-client";
+import {
+  Room,
+  RoomEvent,
+  Track,
+  LocalAudioTrack,
+  LocalVideoTrack,
+  DisconnectReason,
+} from "livekit-client";
 import { RoomContext } from "@livekit/components-react";
 import { Conference } from "./Conference";
 import { Mic, MicOff, Video, VideoOff, Volume2, Snowflake } from "lucide-react";
@@ -12,7 +20,15 @@ import { Rooms } from "./Rooms";
 import { post } from "./useRooms";
 import "./celebration.css";
 
-const videoOptions = { resolution: { width: 640, height: 360, frameRate: 20 } };
+const audioOptions = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+};
+const videoOptions = {
+  facingMode: "user" as const,
+  resolution: { width: 640, height: 360, frameRate: 20 },
+};
 function Badge({ coat }: { coat: Coat }) {
   return (
     <span
@@ -30,7 +46,7 @@ function Preview({
   start,
 }: {
   entry: ReturnType<typeof useEntry>;
-  start: (audio: boolean, video: boolean) => Promise<void>;
+  start: (devices: MediaStreamTrack[]) => Promise<void>;
 }) {
   const tracks = useRef(new Map<string, MediaStreamTrack>());
   const alive = useRef(true);
@@ -93,8 +109,12 @@ function Preview({
       const stream = await navigator.mediaDevices.getUserMedia({
         [kind]:
           kind === "video"
-            ? { width: { ideal: 640 }, height: { ideal: 360 } }
-            : true,
+            ? {
+                facingMode: "user",
+                width: { ideal: 640 },
+                height: { ideal: 360 },
+              }
+            : audioOptions,
       });
       const track = stream.getTracks()[0];
       if (!alive.current) {
@@ -204,11 +224,18 @@ function Preview({
             disabled={pending}
             onClick={async () => {
               wait(true);
+              const devices = [...tracks.current.values()];
+              tracks.current.clear();
+              for (const track of devices) track.onended = null;
+              if (preview.current) preview.current.srcObject = null;
               stop();
               setMic(false);
               setCam(false);
-              await start(mic, cam);
-              wait(false);
+              try {
+                await start(devices);
+              } finally {
+                wait(false);
+              }
             }}
           >
             {pending ? "Please wait…" : "Join Celebration"}
@@ -252,13 +279,25 @@ export default function Celebration({
     const timer = setTimeout(() => say(""), 6000);
     return () => clearTimeout(timer);
   }, [notice]);
-  async function start(audio: boolean, video: boolean) {
+  const [failure, setFailure] = useState("");
+  const [retrying, retry] = useState(false);
+  const [offline, setOffline] = useState(false);
+  async function start(devices: MediaStreamTrack[]) {
+    if (current.current) {
+      devices.forEach((t) => t.stop());
+      return;
+    }
+    setFailure("");
+    setOffline(false);
     const s = new Room({
+      audioCaptureDefaults: audioOptions,
       adaptiveStream: true,
       dynacast: true,
       videoCaptureDefaults: videoOptions,
     });
     current.current = s;
+    void s.startAudio().catch(() => {}); // StartAudio also handles blocked playback after subscription.
+    let connected = false;
     try {
       const { token, url } = await post("media", { code: r.code });
       if (current.current !== s) return;
@@ -266,11 +305,15 @@ export default function Celebration({
         .on(RoomEvent.ParticipantDisconnected, (p) => say(p.name + " left"))
         .on(RoomEvent.Reconnecting, () => say("Reconnecting…"))
         .on(RoomEvent.Reconnected, () => say("Reconnected"))
-        .on(RoomEvent.Disconnected, () => {
+        .on(RoomEvent.Disconnected, (reason) => {
           if (current.current === s) {
             current.current = null;
             set(undefined);
-            say("Call disconnected. Join again to reconnect.");
+            setFailure(
+              reason === DisconnectReason.ROOM_DELETED
+                ? "The host ended the meeting."
+                : "Call disconnected. Join again to reconnect.",
+            );
           }
         });
       await s.connect(url, token);
@@ -278,20 +321,53 @@ export default function Celebration({
         await s.disconnect();
         return;
       }
+      connected = true;
       set(s);
-      const results = await Promise.allSettled([
-        audio && s.localParticipant.setMicrophoneEnabled(true),
-        video && s.localParticipant.setCameraEnabled(true, videoOptions),
-      ]);
+      const results = await Promise.allSettled(
+        devices.map(async (device) => {
+          try {
+            const audio = device.kind === "audio";
+            const Local = audio ? LocalAudioTrack : LocalVideoTrack;
+            const track = new Local(device, device.getConstraints(), false);
+            await s.localParticipant.publishTrack(track, {
+              source: audio ? Track.Source.Microphone : Track.Source.Camera,
+            });
+          } catch (error) {
+            device.stop();
+            throw error;
+          }
+        }),
+      );
       if (results.some((t) => t.status === "rejected"))
         say("Joined with a device off. Check permissions and retry.");
       if (current.current !== s) await s.disconnect(true);
-    } catch {
+    } catch (error) {
+      if (current.current && current.current !== s) return;
       leave();
-      say("Could not join. Check your local LiveKit server and try again.");
+      if (
+        error instanceof Error &&
+        error.message.startsWith("Local calling is offline")
+      ) {
+        setOffline(true);
+        say(error.message);
+      } else {
+        const message =
+          error instanceof Error &&
+          /^(Room membership|Session expired|LiveKit is unavailable|Check your session)/.test(
+            error.message,
+          )
+            ? error.message
+            : "The call could not connect. Check your network and retry.";
+        setFailure(message);
+        say(message);
+      }
+    } finally {
+      if (!connected) devices.forEach((t) => t.stop());
     }
   }
-  if (village && !call)
+  const [joining, pending] = useState(false);
+  const floor = social.aurora;
+  if (village && !call && !floor)
     return (
       <div className="room-call call-buttons">
         <button onClick={() => entry.show("lobby")}>Join call</button>
@@ -299,43 +375,108 @@ export default function Celebration({
     );
   return (
     <>
-      {!village && (
+      {floor && (
+        <Aurora
+          social={social}
+          call={!!call}
+          notice={notice}
+          joining={joining}
+          join={async () => {
+            pending(true);
+            try {
+              await start([]);
+            } finally {
+              pending(false);
+            }
+          }}
+        />
+      )}
+      {!floor && !village && (
         <div className="intro" aria-hidden>
           <Weather />
         </div>
       )}
-      <section
-        className={
-          "celebration " + (village ? "floating" : "") + (call ? " live" : "")
-        }
-      >
-        <div className="call-frame">
-          {!village && (
-            <div className="call-brand">
-              <Snowflake /> FestiveVerse · {r.name}
-            </div>
-          )}
-          {notice && <p role="status">{notice}</p>}
-          {call ? (
-            <RoomContext.Provider value={call}>
-              <Conference
-                social={social}
-                leave={leave}
-                village={village}
-                explore={() => entry.show(village ? "lobby" : "game")}
-              />
-            </RoomContext.Provider>
-          ) : (
-            <div className="ready-layout">
-              <Preview entry={entry} start={start} />
-              <section className="roster">
-                <Rooms state={social} />
-                <button onClick={entry.leave}>Sign out</button>
-              </section>
-            </div>
-          )}
-        </div>
-      </section>
+      {(!floor || call) && (
+        <section
+          className={
+            "celebration " +
+            (floor ? "auroraCall " : "") +
+            (village || floor ? "floating" : "") +
+            (call ? " live" : "")
+          }
+        >
+          <div className="call-frame">
+            {!village && !floor && (
+              <div className="call-brand">
+                <Snowflake /> FestiveVerse · {r.name}
+              </div>
+            )}
+            {notice && notice !== failure && <p role="status">{notice}</p>}
+            {failure && !call && (
+              <p role="alert">
+                {failure}{" "}
+                <button
+                  disabled={retrying}
+                  onClick={async () => {
+                    retry(true);
+                    try {
+                      await start([]);
+                    } finally {
+                      retry(false);
+                    }
+                  }}
+                >
+                  Retry muted
+                </button>
+              </p>
+            )}
+            {offline && !call && (
+              <p role="alert">
+                Video calling is unavailable on this server.{" "}
+                {location.hostname === "127.0.0.1" &&
+                location.port === "5173" ? (
+                  <>
+                    <a
+                      style={{ color: "inherit" }}
+                      href="http://127.0.0.1:5190/"
+                    >
+                      Open FestiveVerse with calling
+                    </a>{" "}
+                    and select “Return to {r.name}”.
+                  </>
+                ) : (
+                  "Start npm run celebrate and open the address it prints."
+                )}
+              </p>
+            )}
+            {call ? (
+              <RoomContext.Provider value={call}>
+                <Conference
+                  social={social}
+                  leave={() => {
+                    leave();
+                    social.exitAurora();
+                    entry.show("lobby");
+                  }}
+                  village={village || floor}
+                  explore={() => {
+                    social.exitAurora();
+                    entry.show(village || floor ? "lobby" : "game");
+                  }}
+                />
+              </RoomContext.Provider>
+            ) : (
+              <div className="ready-layout">
+                <Preview entry={entry} start={start} />
+                <section className="roster">
+                  <Rooms state={social} />
+                  <button onClick={entry.leave}>Sign out</button>
+                </section>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
     </>
   );
 }

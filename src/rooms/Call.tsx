@@ -77,7 +77,10 @@ function exchange(
     show({ ...feeds });
   }
   async function listen(e: MessageEvent) {
-    const { call, from, kind, sdp } = JSON.parse(e.data);
+    const { call, from, kind, sdp, room } = JSON.parse(e.data);
+    if (room)
+      for (const id of peers.keys())
+        if (!room.members.some((m: { id: string }) => m.id === id)) drop(id);
     if (!call) return;
     try {
       if (kind === "bye") return drop(from);
@@ -131,6 +134,7 @@ function exchange(
   };
 }
 type CallContext = {
+  aurora?: boolean;
   status: string;
   channel: { current: WebSocket | null };
   room?: { code: string; members: { name: string; id: string }[] };
@@ -215,7 +219,12 @@ export function Call({ social }: { social: CallContext }) {
       <div className="call-buttons">
         {!stream ? (
           <button disabled={!ws || busy} onClick={join}>
-            <Video /> {busy ? "Connecting…" : "Join call"}
+            <Video />{" "}
+            {busy
+              ? "Connecting…"
+              : social.aurora
+                ? "Join video call"
+                : "Join call"}
           </button>
         ) : (
           <>

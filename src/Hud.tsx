@@ -1,3 +1,4 @@
+import { useInvites } from "./clubs/Invites";
 import { openClubs } from "./clubs/Clubs";
 import { Wonder, useWonder } from "./rooms/Wonder";
 import { Activities, Directory, type Social } from "./rooms/Activities";
@@ -125,6 +126,7 @@ export function Hud({
   exit: () => void;
   lobby: () => void;
 }) {
+  const invitations = useInvites((s) => s.items.filter((i) => !i.seen).length);
   const mix = levels();
   const { panel, near, fps, quality } = usePlayer();
   const wonderVisible =
@@ -204,7 +206,8 @@ export function Hud({
         )}
         <button aria-label="Gift messages" onClick={() => set("Gifts")}>
           <Mail />
-          {store.unread + (store.data?.social?.unread || 0) || null}
+          {invitations + store.unread + (store.data?.social?.unread || 0) ||
+            null}
         </button>
         <button aria-label="Settings" onClick={() => set("Settings")}>
           <Settings />
@@ -252,6 +255,18 @@ export function Hud({
               {store.id && import.meta.env.VITE_BACKEND !== "aws" && (
                 <button onClick={() => openClubs()}>My Clubs</button>
               )}
+              {social.room?.aurora &&
+                import.meta.env.VITE_BACKEND !== "aws" && (
+                  <button
+                    className="auroraEntry"
+                    onClick={() => {
+                      set("");
+                      social.enterAurora();
+                    }}
+                  >
+                    Enter Aurora Club
+                  </button>
+                )}
               {social.room && (
                 <button onClick={() => set("Activities")}>Activities</button>
               )}

@@ -1,3 +1,13 @@
+import {
+  PartyLink,
+  InviteButton,
+  InviteToast,
+  Discovery,
+  Privacy,
+  Inbox,
+  useDelivery,
+  useInvites,
+} from "./Invites";
 import { Wall, Chat } from "./Wall";
 import { Call } from "../rooms/Call";
 import { Floor, useLive } from "./Floor";
@@ -18,9 +28,19 @@ const themes = [
 export type Person = {
   id: string;
   name: string;
+  guest?: boolean;
   coat: import("../world/outfit").Coat;
 };
 export type Club = AudioState & {
+  temporary?: boolean;
+  event?: {
+    end: number;
+    round?: {
+      end: number;
+      targets: Record<string, number>;
+      scores: Record<string, number>;
+    };
+  };
   lights?: string;
   furniture?: string;
   reactive?: boolean;
@@ -83,34 +103,37 @@ function Card({ c }: { c: Club }) {
   );
 }
 export function Clubs({ id }: { id: string }) {
-  const [visible, show] = useState(location.hash.startsWith("#club=")),
+  const [visible, show] = useState(/^#(club|party)=/.test(location.hash)),
     [key, enter] = useState(""),
     [list, setList] = useState<Club[]>([]),
     [club, set] = useState<Club>(),
-    [page, go] = useState("Home"),
+    [page, go] = useState(
+      location.hash.startsWith("#party=") ? "PartyLink" : "Home",
+    ),
     [message, warn] = useState(""),
     [preview, see] = useState<Club>(),
     [token, link] = useState(
       location.hash.startsWith("#club=") ? location.hash.slice(6) : "",
     ),
-    [light, toggle] = useState(false),
-    [inbox, mail] = useState<string[]>([]);
+    [light, toggle] = useState(false);
   const [snapshot, capture] = useState<File>();
   const live = useLive(key);
+  const [refreshKey, refreshRoom] = useState(0);
+  const notice = useDelivery(id),
+    active = useInvites((s) => s.active);
   useEffect(() => {
-    let alive = true;
-    const poll = () =>
-      api("inbox")
-        .then((r) => {
-          if (alive) mail(r.inbox);
-        })
-        .catch(() => {});
-    void poll();
-    const t = setInterval(poll, 3500);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
+    function arrive(e: Event) {
+      const r = (e as CustomEvent).detail;
+      home();
+      refreshRoom((k) => k + 1);
+      show(!!r.enter);
+      if (r.enter) {
+        enter(r.enter);
+        go("Floor");
+      }
+    }
+    window.addEventListener("partyEnter", arrive);
+    return () => window.removeEventListener("partyEnter", arrive);
   }, []);
   const busy = useRef(false);
   function home() {
@@ -121,7 +144,7 @@ export function Clubs({ id }: { id: string }) {
     see(undefined);
     go("Home");
     warn("");
-    if (location.hash.startsWith("#club="))
+    if (/^#(club|party)=/.test(location.hash))
       history.replaceState(null, "", location.pathname + location.search);
   }
   useEffect(() => {
@@ -157,7 +180,7 @@ export function Clubs({ id }: { id: string }) {
       live = false;
       clearTimeout(timer);
     };
-  }, [visible, key]);
+  }, [visible, key, refreshKey]);
   useEffect(() => {
     if (visible && location.hash.startsWith("#club="))
       void run("preview", { token: location.hash.slice(6) });
@@ -189,12 +212,7 @@ export function Clubs({ id }: { id: string }) {
       busy.current = false;
     }
   }
-  if (!visible)
-    return inbox.length ? (
-      <button className="clubAlert" onClick={() => show(true)}>
-        Club invitation
-      </button>
-    ) : null;
+  if (!visible) return <InviteToast notice={notice} />;
   const owner = club?.owner === id,
     invite = club?.invite,
     url = location.origin + location.pathname + "#club=" + invite?.token;
@@ -207,6 +225,11 @@ export function Clubs({ id }: { id: string }) {
         if (page !== "Floor") e.stopPropagation();
       }}
     >
+      {key ? (
+        <InviteToast notice={notice} />
+      ) : (
+        notice && <span className="ivToast">{notice}</span>
+      )}
       {club && (
         <Call
           key={club.id}
@@ -236,23 +259,19 @@ export function Clubs({ id }: { id: string }) {
         </div>
         {club && page === "Floor" && <Floor c={club} live={live} id={id} />}
         {message && <p role="status">{message}</p>}
+        {page === "PartyLink" && (
+          <PartyLink session={location.hash.slice(7)} back={home} />
+        )}
         {!key && page === "Home" && (
           <>
             <button className="accent" onClick={() => go("Create")}>
               Create club
             </button>
             <Library run={run} />
-            {inbox.map((t) => (
-              <button
-                key={t}
-                onClick={() => {
-                  link(t);
-                  void run("preview", { token: t });
-                }}
-              >
-                View invitation
-              </button>
-            ))}
+            <Inbox />
+            <Privacy />
+            {!!active.length && <h3>Active Parties</h3>}
+            <Discovery />
             <form
               className="clubLine"
               onSubmit={(e) => {
@@ -349,22 +368,29 @@ export function Clubs({ id }: { id: string }) {
                 <small>Video call in progress</small>
               )}
             <nav>
-              {["Members", "Music", "Floor", "Wall", "Chat", "Style"].map(
-                (t) => (
-                  <button
-                    key={t}
-                    aria-pressed={page === t}
-                    onClick={() => go(t)}
-                  >
-                    {t}
-                  </button>
-                ),
-              )}
+              {!club.temporary && <InviteButton club={club.id} />}
+              {[
+                ...(club.temporary
+                  ? ["Music", "Floor"]
+                  : ["Members", "Music", "Floor", "Wall", "Chat", "Style"]),
+                ...(club.event ? ["Game"] : []),
+              ].map((t) => (
+                <button key={t} aria-pressed={page === t} onClick={() => go(t)}>
+                  {t}
+                </button>
+              ))}
             </nav>
             <div hidden={page !== "Music"}>
               <Player c={club} run={run} id={id} />
             </div>
-            {page === "Wall" && (
+            {club.temporary && (
+              <small>
+                Party guest · Ends{" "}
+                {new Date(club.event!.end).toLocaleTimeString()}
+              </small>
+            )}
+            {page === "Game" && <Sprint club={club} id={id} run={run} />}
+            {page === "Wall" && !club.temporary && (
               <Wall
                 c={club}
                 id={id}
@@ -449,7 +475,7 @@ export function Clubs({ id }: { id: string }) {
             {page !== "Chat" && club.feed[0]?.at > club.now - 8000 && (
               <small role="status">{club.feed[0].text}</small>
             )}
-            {page === "Floor" && (
+            {page === "Floor" && !club.temporary && (
               <button
                 onClick={() =>
                   document
@@ -527,7 +553,8 @@ export function Clubs({ id }: { id: string }) {
                     </span>
                     {m.id === club.owner
                       ? "Owner"
-                      : owner && (
+                      : owner &&
+                        !m.guest && (
                           <>
                             <button
                               onClick={() =>
@@ -587,5 +614,42 @@ export function Clubs({ id }: { id: string }) {
         )}
       </section>
     </div>
+  );
+}
+
+function Sprint({ club, id, run }: { club: Club; id: string; run: Run }) {
+  const g = club.event?.round;
+  return (
+    <>
+      <h3>Snowflake Sprint</h3>
+      {!club.event ? (
+        "Party ended"
+      ) : g && g.end > club.now ? (
+        <>
+          <p>
+            {Math.ceil((g.end - club.now) / 1000)}s · {g.scores[id] || 0} points
+          </p>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)" }}
+          >
+            {Array.from({ length: 9 }, (_, tile) => (
+              <button
+                key={tile}
+                disabled={tile !== (g.targets[id] ?? 4)}
+                onClick={() =>
+                  run("game", { kind: "hit", tile, score: g.scores[id] || 0 })
+                }
+              >
+                {tile === (g.targets[id] ?? 4) ? "❄" : "·"}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <button onClick={() => run("game", { kind: "start" })}>
+          Start 20-second round
+        </button>
+      )}
+    </>
   );
 }
