@@ -8,7 +8,7 @@ import { setTimeout as pause } from "node:timers/promises";
 const testAurora = process.argv.includes("--test-aurora");
 const testing = testAurora || process.argv.includes("--test-photos");
 const dev = process.argv.includes("--dev");
-const port = testing ? 7980 : dev ? 7890 : 7880;
+const port = testAurora ? 7990 : testing ? 7980 : dev ? 7890 : 7880;
 const dir = mkdtempSync(join(tmpdir(), "festiveverse-"));
 const path = join(dir, "livekit.yaml");
 const key = randomBytes(16).toString("hex"),
