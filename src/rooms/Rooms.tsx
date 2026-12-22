@@ -82,6 +82,15 @@ export function Rooms({
               ? "Waiting for host approval…"
               : "Test your devices before requesting entry."}
           </p>
+          {!room.asked && (
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => request("ask")}
+            >
+              <KeyRound /> Ask to join
+            </button>
+          )}
           <button onClick={() => request("cancel")}>Cancel</button>
         </>
       ) : room ? (

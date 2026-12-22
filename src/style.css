@@ -49,3 +49,32 @@ button:hover {
   transform: scale(1.07);
   background-color: #445286;
 }
+
+/* Host admission prompt shown over the village (serverless build has no meeting screen). */
+.village-requests {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(420px, calc(100vw - 24px));
+}
+.village-requests .requests {
+  border-radius: 18px;
+  background: #284260;
+  border: 1px solid #ffdba8;
+  padding: 10px 14px;
+  color: #fff6db;
+  box-shadow: 0 10px 30px #0008;
+}
+.village-requests .requests > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.village-requests .invite-tools {
+  display: inline-flex;
+  gap: 6px;
+}

@@ -8,13 +8,19 @@ import {
 import { wonder } from "./wonder.mjs";
 import { requireGift as check } from "./exchange.mjs";
 import { Rejection } from "./rooms.mjs";
+// API Gateway's Cognito authorizer passes exp as a date string; tokens verified elsewhere pass seconds.
+const expiry = (exp) =>
+  typeof exp === "number" || /^\s*[\d.]+\s*$/.test(String(exp))
+    ? Number(exp)
+    : Date.parse(exp) / 1000 || 0;
+
 
 // Account records use the existing room table. Never store a draw in a room view.
 export async function cloudWonder(client, table, user, b, notify, images) {
   const id = user.sub;
   check(
     id &&
-      user.exp > Date.now() / 1000 &&
+      expiry(user.exp) > Date.now() / 1000 &&
       user.token_use === "id" &&
       String(user.email_verified) === "true",
     "Sign in with a verified email",

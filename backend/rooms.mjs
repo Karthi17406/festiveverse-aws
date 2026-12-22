@@ -3,6 +3,12 @@ import { hunt, progression } from "./hunt.mjs";
 import { ROOM_CAPACITY } from "./capacity.mjs";
 import { activity } from "./activities.mjs";
 import { randomBytes } from "node:crypto";
+// API Gateway's Cognito authorizer passes exp as a date string; tokens verified elsewhere pass seconds.
+const expiry = (exp) =>
+  typeof exp === "number" || /^\s*[\d.]+\s*$/.test(String(exp))
+    ? Number(exp)
+    : Date.parse(exp) / 1000 || 0;
+
 export class Rejection extends Error {}
 function requireValue(ok, message = "Invalid request") {
   if (!ok) throw new Rejection(message);
@@ -67,7 +73,9 @@ export function rooms(db, send) {
       );
     return invitation;
   }
-  async function request(user, b) {
+  async function request(claims, b) {
+    // Normalize exp to seconds so later arithmetic (ticket ttl, seat until) never sees a date string.
+    const user = claims && { ...claims, exp: expiry(claims.exp) };
     requireValue(
       user?.sub &&
         user.exp > now() &&

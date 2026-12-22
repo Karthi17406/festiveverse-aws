@@ -105,7 +105,18 @@ function exchange(
         return;
       }
       if (peers.has(from)) drop(from);
-      const pc = new RTCPeerConnection({ iceServers: [] });
+      // Public STUN lets peers on different networks discover their public addresses.
+      const pc = new RTCPeerConnection({
+        iceServers: [
+          {
+            urls: [
+              "stun:stun.l.google.com:19302",
+              "stun:stun1.l.google.com:19302",
+              "stun:stun.cloudflare.com:3478",
+            ],
+          },
+        ],
+      });
       peers.set(from, pc);
       stream.getTracks().forEach((t) => pc.addTrack(t, stream));
       if (!stream.getVideoTracks().length)

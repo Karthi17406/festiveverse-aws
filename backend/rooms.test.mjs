@@ -53,6 +53,23 @@ test("reject guests, unverified, expired and wrong audience", async () => {
     403,
   );
 });
+test("accepts API Gateway authorizer claims with string values and a date-string exp", async () => {
+  const { request } = start();
+  const date = (offset) =>
+    new Date(Date.now() + offset).toUTCString().replace("GMT", "UTC");
+  const claims = (offset) => ({
+    sub: "gw",
+    name: "gw",
+    exp: date(offset),
+    email_verified: "true",
+    token_use: "id",
+  });
+  const room = await request(claims(900_000), create);
+  assert.ok(room.code);
+  const { ticket } = await request(claims(900_000), { op: "ticket", code: room.code });
+  assert.match(ticket, /^[a-f0-9]{48}$/);
+  await assert.rejects(request(claims(-60_000), create));
+});
 test("conditional writes protect sixteenth seat and transfer host on leave", async () => {
   const { request, items } = start();
   const { code, invitation } = await request(user("a"), create);

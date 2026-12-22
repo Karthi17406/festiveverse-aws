@@ -120,7 +120,14 @@ export async function handler(event) {
         .send(new DeleteConnectionCommand({ ConnectionId: connectionId }))
         .catch(() => {});
     const invalid = e instanceof Rejection || e instanceof SyntaxError;
-    if (!invalid) console.error("Request failed", e.name);
+    if (!invalid)
+      console.error(
+        "Request failed",
+        routeKey || "rest",
+        e.name,
+        String(e.message).slice(0, 200),
+        String(e.stack).split("\n")[1]?.trim(),
+      );
     return {
       statusCode: invalid ? 403 : 500,
       headers,

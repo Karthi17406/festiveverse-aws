@@ -7,6 +7,7 @@ import { panel, usePlayer } from "./world/player";
 import { Clubs } from "./clubs/Clubs";
 import { ProfileDialog } from "./auth/ProfileDialog";
 import { Call } from "./rooms/Call";
+import { Requests } from "./rooms/Rooms";
 import { Peers } from "./rooms/Peers";
 import { Gateway } from "./auth/Gateway";
 import { useEntry } from "./auth/useEntry";
@@ -138,9 +139,19 @@ function App() {
         </header>
       )}
       {floor && !sfu && <Aurora social={entry.rooms} />}
+      {entered &&
+        !sfu &&
+        !guest &&
+        entry.rooms.room?.host === entry.rooms.id &&
+        !!entry.rooms.room?.pending?.length && (
+          <div className="village-requests">
+            <Requests state={entry.rooms} />
+          </div>
+        )}
       {(entered || floor) &&
         !guest &&
         entry.rooms.room &&
+        !entry.rooms.room.waiting &&
         !sfu &&
         (import.meta.env.VITE_BACKEND !== "aws" ||
           import.meta.env.VITE_MEDIA_PROVIDER === "mesh") && (
